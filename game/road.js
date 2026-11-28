@@ -205,8 +205,8 @@
         ctx.drawImage(b, cx - bw / 2, s.y - bw * 0.9, bw, bw);
         continue;
       }
-      const crossed = g.crossed === i;
-      ctx.fillStyle = crossed ? "#6b7280" : ["#2563eb", "#d97706", "#db2777"][i];
+      const crossed = (g.wrong || []).includes(i);
+      ctx.fillStyle = crossed ? "#7f1d1d" : g.good === i ? "#16a34a" : ["#2563eb", "#d97706", "#db2777"][i];
       ctx.beginPath(); ctx.roundRect(cx - signW / 2, top, signW, signH, signH * 0.18); ctx.fill();
       ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1, signH * 0.06); ctx.stroke();
       if (signW > 28) {
@@ -223,13 +223,14 @@
   }
 
   // view: { track, position, playerX, karts: [{z, x, paint, driver, spin}], player: {paint, driver, spin, boost, bounce},
-  //         gates: [{z, lanes: [text|null ×3], crossed}], pickups: [{z, x, kind, taken}], skyX, t, speedRatio }
+  //         gates: [{z, lanes: [sign text or null ×3], wrong: [lanes], good: lane}], pickups?, skyX, t, speedRatio,
+  //         fit (how much of the height the road may use), pad (room under the kart) }
   function render(ctx, W, H, view) {
     const { track } = view;
     const segs = track.segments, N = segs.length;
     // the scale of the world on screen: the road fills a phone's width; on a wide screen it stays phone-sized
-    const K = Math.min(W, H * 0.68) / 2;
-    const horizon = Math.round(Math.max(H * 0.3, H - K - 118));
+    const K = Math.min(W, H * (view.fit || 0.68)) / 2;
+    const horizon = Math.round(Math.max(H * 0.22, H - K - (view.pad ?? 118)));
     const pos = view.position;
     const base = find(track, pos);
     const basePercent = (pos % SEG) / SEG;
@@ -288,7 +289,7 @@
       const seg = find(track, g.z);
       things.push({ d, draw: () => gate(ctx, W, seg, g, seg.clip, g.current) });
     }
-    for (const p of view.pickups) {
+    for (const p of view.pickups || []) {
       if (p.taken) continue;
       const d = ahead(p.z);
       if (d < PLAYER_Z * 0.6 || d > DRAW * SEG * 0.8) continue;
@@ -305,7 +306,7 @@
     const pl = view.player;
     const ps = DEPTH / PLAYER_Z;
     const py = horizon + ps * CAM_H * K + (pl.bounce || 0);
-    const px = W / 2 + (view.playerX * ROAD_W - camX) * ps * K;
+    const px = W / 2 + (view.playerX * ROAD_W - camX) * ps * K + (pl.shake ? Math.sin(pl.shake * 60) * 6 * pl.shake : 0);
     const kw = ROAD_W * 0.5 * ps * K;
     if (pl.boost) {
       const f = emoji("🔥", 64), fw = kw * 0.32;

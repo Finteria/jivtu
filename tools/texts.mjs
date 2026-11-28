@@ -12,6 +12,7 @@ export function allTexts() {
   vm.runInContext(readFileSync(join(ROOT, "game/rules.js"), "utf8"), ctx, { filename: "game/rules.js" });
   const plain = (s) => String(s).replace(/[\[\]]/g, "");
   const out = new Set();
+  for (const s of Object.values(ctx.SOUNDS)) if (s.word) out.add(s.word);
   for (const r of ctx.RULES) {
     for (const [w] of r.examples) out.add(w);
     for (const it of r.items) {

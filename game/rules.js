@@ -1,33 +1,83 @@
-// The rule sheet: every rule you need to read French out loud, like the sheet a teacher hands out on day one.
-// The game is built on it: each track teaches a few rules, and every gate on the road asks about one of them.
+// The rule sheet: every rule you need to read French out loud, like the sheet a teacher hands out on day one,
+// and the SOUND CARDS that tie each French sound to an English word an English speaker already knows.
 //
-// A rule: { id, section, title, rule (html), examples: [[french, english, shown?]], labels?, items: [gates] }
-// Gate types (marks: [x] colours letters in the question):
-//   hear    { a, d: [..], en }   the voice says a; the lanes are a + d (spellings that must all SOUND different)
-//   read    { w, a, d, en }      how do you read the coloured letters of w? lanes: a + d, in the sound keys below
-//   said    { w, yes, en }       is the coloured letter said? lanes: rule.labels or ["🔊 said", "🔇 silent"]
-//   stress  { w, a, d, en }      where does the push go? a = the word with its last syllable in capitals
-// Lane texts stay short (12 characters at most), they're read while driving.
+// SOUNDS: { id: { emoji, name, en, like, tip?, spell?, word?, trap? } }
+//   en     an English word with the matching part in [brackets]: "f[oo]d" (null when English has no such sound)
+//   like   one short line saying how it sounds
+//   tip    how to make it, for the sounds English doesn't have
+//   spell  the French spellings that make it;  word: a French example (its recording plays on the card)
+//   trap   true for an English-style mistake (ow as in cow): a wrong answer only, never a French sound
+//
+// RULES: { id, section, title, rule (html), sounds: [sound ids it teaches], examples: [[french, english, shown?]],
+//          said?: [yes answer, no answer, the question, yes sign, no sign], items: [gates] }
+// Gate types ([x] colours the letters the question is about):
+//   hear    { a, d: [..], en }   the voice says a; the answers are a + d (spellings that must all SOUND different)
+//   read    { w, a, d, en }      how does the coloured part sound? a and d are sound card ids
+//   said    { w, yes, en }       do you say the coloured letter? (the rule's said labels, or yes / silent)
+//   stress  { w, a, en }         tap the syllable that gets the push: a is the word cut in syllables, "cho-co-lat"
 
-// how the sheet writes sounds, for an English speaker
-window.KEYS = [
-  ["oo", "<i>oo</i> as in food"],
-  ["ü", "say <i>ee</i> with your lips round, like a kiss"],
-  ["wa", "<i>wa</i> as in wasabi"],
-  ["oh", "<i>oh</i>, short, no w at the end"],
-  ["uh", "<i>uh</i> with round lips"],
-  ["eh", "<i>e</i> as in bed"],
-  ["ay", "<i>ay</i> as in say, short, no y at the end"],
-  ["an~", "<i>ah</i> through the nose"],
-  ["on~", "<i>oh</i> through the nose"],
-  ["in~", "the <i>a</i> of bag, through the nose"],
-  ["sh", "<i>sh</i> as in shoe"],
-  ["zh", "the <i>s</i> of measure"],
-  ["dj", "the English <i>j</i> of jam (never in French!)"],
-  ["ny", "<i>ny</i> as in canyon"],
-  ["y", "<i>y</i> as in yes"],
-  ["~", "the n or m is not said: the sound goes through the nose"],
-];
+window.SOUNDS = {
+  // ---- vowels ----
+  oo: { emoji: "🐺", name: "oo", en: "f[oo]d", like: "like the oo in food", spell: "ou · où", word: "loup" },
+  u: { emoji: "😗", name: "u", en: null, like: "no English sound!", tip: "Say “ee”, keep your tongue there, and push your lips forward into a kiss.", spell: "u · û", word: "tu" },
+  wa: { emoji: "👑", name: "wa", en: "[wa]sabi", like: "like the wa in wasabi", spell: "oi · oy", word: "roi" },
+  oh: { emoji: "🏰", name: "oh", en: "g[o]", like: "like the o in go, but short", tip: "No “w” at the end: stop right on the o.", spell: "o · au · eau", word: "beau" },
+  eu: { emoji: "🔥", name: "eu", en: null, like: "a rounded “uh”", tip: "Say “eh”, then round your lips as if you were going to say “oo”.", spell: "eu · œu", word: "feu" },
+  eh: { emoji: "🥛", name: "eh", en: "b[e]d", like: "like the e in bed", spell: "è · ê · ai · ei", word: "lait" },
+  ay: { emoji: "☕", name: "ay", en: "s[ay]", like: "like the ay in say, but short", tip: "No “y” at the end: stop right on the ay.", spell: "é · -er · -ez · et", word: "café" },
+  uh: { emoji: "🪶", name: "uh", en: "[a]bout", like: "like the a in about, soft", spell: "e in small words: le, de, je", word: "le" },
+  ee: { emoji: "🐝", name: "ee", en: "s[ee]", like: "like the ee in see", spell: "i · y", word: "lit" },
+  // ---- nose sounds ----
+  an: { emoji: "🌬️", name: "an", en: null, like: "“ah” through the nose", tip: "Open your mouth for “ah” and let the air out through your nose. Don't say the n!", spell: "an · am · en · em", word: "vent" },
+  on: { emoji: "🌉", name: "on", en: null, like: "“oh” through the nose", tip: "Round your lips for “oh” and send it through your nose. Don't say the n!", spell: "on · om", word: "pont" },
+  in: { emoji: "🍇", name: "in", en: null, like: "the a of “bag”, through the nose", tip: "Say the a of “bag” and let it go through your nose. Don't say the n!", spell: "in · im · ain · ein · un", word: "vin" },
+  // ---- consonants ----
+  s: { emoji: "🐍", name: "s", en: "[s]un", like: "like the s in sun", spell: "s · ss · c before e, i · ç", word: "merci" },
+  k: { emoji: "🪁", name: "k", en: "[k]ite", like: "like the k in kite", spell: "c · qu · k", word: "café" },
+  z: { emoji: "🦓", name: "z", en: "[z]oo", like: "like the z in zoo", spell: "z · s between two vowels", word: "maison" },
+  zh: { emoji: "🦒", name: "zh", en: "mea[s]ure", like: "like the s in measure", spell: "j · g before e, i", word: "girafe" },
+  g: { emoji: "🎂", name: "g", en: "[g]o", like: "like the g in go", spell: "g before a, o, u · gu", word: "gâteau" },
+  sh: { emoji: "🐱", name: "sh", en: "[sh]oe", like: "like the sh in shoe", spell: "ch", word: "chat" },
+  ny: { emoji: "⛰️", name: "ny", en: "ca[ny]on", like: "like the ny in canyon", spell: "gn", word: "montagne" },
+  y: { emoji: "👧", name: "y", en: "[y]es", like: "like the y in yes", spell: "ill · il after a vowel", word: "fille" },
+  l: { emoji: "🏙️", name: "l", en: "[l]ip", like: "like the l in lip", spell: "l · ll", word: "ville" },
+  n: { emoji: "👃", name: "n", en: "[n]o", like: "like the n in no", spell: "n", word: "nez" },
+  f: { emoji: "📷", name: "f", en: "[f]un", like: "like the f in fun", spell: "f · ph", word: "photo" },
+  t: { emoji: "🍵", name: "t", en: "[t]op", like: "like the t in top", spell: "t · th", word: "thé" },
+  r: { emoji: "🔴", name: "French r", en: null, like: "from the back of the throat", tip: "A soft gargle, like gently clearing your throat. Not rolled, not the English r.", spell: "r", word: "rouge" },
+  silent: { emoji: "🤫", name: "silent", en: null, like: "you don't say it at all" },
+  // ---- English-style mistakes (wrong answers only) ----
+  ow: { emoji: "🐄", name: "ow", en: "c[ow]", trap: true },
+  oy: { emoji: "🧸", name: "oy", en: "t[oy]", trap: true },
+  yoo: { emoji: "🎵", name: "yoo", en: "m[u]sic", trap: true },
+  eye: { emoji: "👁️", name: "eye", en: "[eye]", trap: true },
+  air: { emoji: "💇", name: "air", en: "h[air]", trap: true },
+  er: { emoji: "👩", name: "er", en: "h[er]", trap: true },
+  ez: { emoji: "🍬", name: "ez", en: "P[ez]", trap: true },
+  et: { emoji: "🐶", name: "et", en: "p[et]", trap: true },
+  em: { emoji: "🧑", name: "em", en: "th[em]", trap: true },
+  en: { emoji: "🔟", name: "en", en: "t[en]", trap: true },
+  man: { emoji: "👨", name: "an", en: "m[an]", trap: true },
+  on2: { emoji: "🔛", name: "on", en: "[on]", trap: true },
+  bone: { emoji: "🦴", name: "own", en: "b[one]", trap: true },
+  om: { emoji: "🥁", name: "om", en: "T[om]", trap: true },
+  ain: { emoji: "🌧️", name: "ain", en: "r[ain]", trap: true },
+  oon: { emoji: "🌙", name: "oon", en: "m[oon]", trap: true },
+  un: { emoji: "🎉", name: "un", en: "f[un]", trap: true },
+  aim: { emoji: "🎯", name: "aim", en: "[aim]", trap: true },
+  ane: { emoji: "✈️", name: "ane", en: "pl[ane]", trap: true },
+  est: { emoji: "🥇", name: "est", en: "b[est]", trap: true },
+  less: { emoji: "➖", name: "less", en: "[less]", trap: true },
+  th: { emoji: "🤔", name: "th", en: "[th]ink", trap: true },
+  ch: { emoji: "🧀", name: "ch", en: "[ch]eese", trap: true },
+  kw: { emoji: "👸", name: "kw", en: "[qu]een", trap: true },
+  ph: { emoji: "🛝", name: "p + h", en: "u[ph]ill", trap: true },
+  gn: { emoji: "🎩", name: "g + n", en: "di[gn]ity", trap: true },
+  dj: { emoji: "🍓", name: "j", en: "[j]am", trap: true },
+  gw: { emoji: "🗣️", name: "gw", en: "lan[gu]age", trap: true },
+  rolled: { emoji: "🌮", name: "rolled r", en: "Spanish pe[rr]o", trap: true },
+  rEn: { emoji: "🍎", name: "English r", en: "[r]ed", trap: true },
+};
 
 window.SECTIONS = [
   { id: "golden", title: "The golden rule", icon: "⭐" },
@@ -38,36 +88,39 @@ window.SECTIONS = [
   { id: "consonants", title: "Consonants", icon: "🔠" },
 ];
 
-const LINK = ["🔗 linked", "🔇 silent"];
+const LINK = ["🔗 Yes, link it", "🤫 No, silent", "Does the yellow letter link to the next word?", "🔗 link", "🤫 silent"];
+const NOSE = ["👃 Yes, say the n", "🌬️ No, nose sound", "Do you say the yellow n?", "👃 say n", "🌬️ nose"];
 
 window.RULES = [
   // ---------------- the golden rule ----------------
   {
-    id: "stress", section: "golden", title: "Stress the LAST syllable",
-    rule: "French words are flat, with one small push on the <b>last syllable you say</b>: cho-co-<b>LAT</b>, res-tau-<b>RANT</b>. English pushes the start (<i>CHO</i>colate), French always the end. A silent final e doesn't count: ba-<b>NANE</b>. In a sentence, the push goes on the last word of each group.",
+    id: "stress", section: "golden", title: "Push the LAST syllable",
+    rule: "French words are flat, with one small push on the <b>last syllable you say</b>: cho-co-<b>LAT</b>, res-tau-<b>RANT</b>. English pushes the start (<i>CHO</i>colate). French always pushes the end. A silent e at the end doesn't count: ba-<b>NANE</b>.",
+    sounds: [],
     examples: [["chocolat", "chocolate", "cho-co-LAT"], ["restaurant", "restaurant", "res-tau-RANT"], ["banane", "banana", "ba-NANE"], ["important", "important", "im-por-TANT"]],
     items: [
-      { t: "stress", w: "chocolat", a: "cho-co-LAT", d: ["CHO-co-lat"], en: "chocolate" },
-      { t: "stress", w: "restaurant", a: "res-tau-RANT", d: ["RES-tau-rant"], en: "restaurant" },
-      { t: "stress", w: "banane", a: "ba-NANE", d: ["ba-NA-ne"], en: "banana" },
-      { t: "stress", w: "animal", a: "a-ni-MAL", d: ["A-ni-mal"], en: "animal" },
-      { t: "stress", w: "important", a: "im-por-TANT", d: ["im-POR-tant"], en: "important" },
-      { t: "stress", w: "téléphone", a: "té-lé-PHONE", d: ["TÉ-lé-phone"], en: "telephone" },
-      { t: "stress", w: "Canada", a: "ca-na-DA", d: ["CA-na-da"], en: "Canada" },
-      { t: "stress", w: "hôtel", a: "hô-TEL", d: ["HÔ-tel"], en: "hotel" },
-      { t: "stress", w: "police", a: "po-LICE", d: ["PO-lice"], en: "police" },
-      { t: "stress", w: "famille", a: "fa-MILLE", d: ["FA-mille"], en: "family" },
-      { t: "stress", w: "photo", a: "pho-TO", d: ["PHO-to"], en: "photo" },
-      { t: "stress", w: "musique", a: "mu-SIQUE", d: ["MU-sique"], en: "music" },
-      { t: "stress", w: "garage", a: "ga-RAGE", d: ["GA-rage"], en: "garage" },
-      { t: "stress", w: "président", a: "pré-si-DENT", d: ["PRÉ-si-dent"], en: "president" },
+      { t: "stress", w: "chocolat", a: "cho-co-lat", en: "chocolate" },
+      { t: "stress", w: "restaurant", a: "res-tau-rant", en: "restaurant" },
+      { t: "stress", w: "banane", a: "ba-nane", en: "banana" },
+      { t: "stress", w: "animal", a: "a-ni-mal", en: "animal" },
+      { t: "stress", w: "important", a: "im-por-tant", en: "important" },
+      { t: "stress", w: "téléphone", a: "té-lé-phone", en: "telephone" },
+      { t: "stress", w: "Canada", a: "ca-na-da", en: "Canada" },
+      { t: "stress", w: "hôtel", a: "hô-tel", en: "hotel" },
+      { t: "stress", w: "police", a: "po-lice", en: "police" },
+      { t: "stress", w: "famille", a: "fa-mille", en: "family" },
+      { t: "stress", w: "photo", a: "pho-to", en: "photo" },
+      { t: "stress", w: "musique", a: "mu-sique", en: "music" },
+      { t: "stress", w: "garage", a: "ga-rage", en: "garage" },
+      { t: "stress", w: "président", a: "pré-si-dent", en: "president" },
     ],
   },
 
   // ---------------- vowel teams ----------------
   {
-    id: "ou", section: "vowels", title: "OU = oo",
-    rule: "<b>OU</b> always sounds like the <i>oo</i> of <i>food</i>: vous, loup, rouge. Tongue at the back.",
+    id: "ou", section: "vowels", title: "OU sounds like “oo”",
+    rule: "<b>OU</b> always sounds like the <i>oo</i> of <i>food</i>: vous, loup, rouge.",
+    sounds: ["oo"],
     examples: [["vous", "you"], ["loup", "wolf"], ["rouge", "red"], ["soupe", "soup"]],
     items: [
       { t: "hear", a: "tout", d: ["tu"], en: "all" },
@@ -76,14 +129,15 @@ window.RULES = [
       { t: "hear", a: "nous", d: ["nu"], en: "we" },
       { t: "hear", a: "poule", d: ["pull"], en: "hen" },
       { t: "hear", a: "doux", d: ["du"], en: "soft" },
-      { t: "hear", a: "dessous", d: ["dessus"], en: "under" },
-      { t: "read", w: "n[ou]s", a: "oo", d: ["ow", "oh-oo"], en: "we" },
-      { t: "read", w: "r[ou]ge", a: "oo", d: ["ow", "uh"], en: "red" },
+      { t: "read", w: "n[ou]s", a: "oo", d: ["ow", "oh"], en: "we" },
+      { t: "read", w: "r[ou]ge", a: "oo", d: ["ow", "u"], en: "red" },
+      { t: "read", w: "l[ou]p", a: "oo", d: ["ow", "oy"], en: "wolf" },
     ],
   },
   {
-    id: "u", section: "vowels", title: "U = ü",
-    rule: "<b>U</b> doesn't exist in English: say <i>ee</i>, keep your tongue there, and round your lips like a kiss. Tu, rue, lune. The sheet writes it <b>ü</b>.",
+    id: "u", section: "vowels", title: "U: say “ee” with kissing lips",
+    rule: "<b>U</b> doesn't exist in English. Say <i>ee</i>, keep your tongue there, and push your lips forward like a kiss: tu, rue, lune. It is <b>not</b> “oo”: <i>tu</i> (you) and <i>tout</i> (all) are different words.",
+    sounds: ["u"],
     examples: [["tu", "you"], ["lune", "moon"], ["rue", "street"], ["mur", "wall"]],
     items: [
       { t: "hear", a: "tu", d: ["tout"], en: "you" },
@@ -91,15 +145,16 @@ window.RULES = [
       { t: "hear", a: "vu", d: ["vous"], en: "seen" },
       { t: "hear", a: "bulle", d: ["boule"], en: "bubble" },
       { t: "hear", a: "pur", d: ["pour"], en: "pure" },
-      { t: "hear", a: "mule", d: ["moule"], en: "mule" },
       { t: "hear", a: "dessus", d: ["dessous"], en: "on top" },
-      { t: "read", w: "l[u]ne", a: "ü", d: ["oo", "uh"], en: "moon" },
-      { t: "read", w: "t[u]", a: "ü", d: ["oo", "you"], en: "you" },
+      { t: "read", w: "l[u]ne", a: "u", d: ["oo", "yoo"], en: "moon" },
+      { t: "read", w: "t[u]", a: "u", d: ["oo", "uh"], en: "you" },
+      { t: "read", w: "m[u]r", a: "u", d: ["yoo", "oo"], en: "wall" },
     ],
   },
   {
-    id: "oi", section: "vowels", title: "OI = wa",
-    rule: "<b>OI</b> is one sound, <i>wa</i>: moi = mwa, roi = rwa, trois = trwa. Never <i>oy</i> like in boy. Before a vowel, <b>OY</b> is wa + y: voyage = vwa-yazh.",
+    id: "oi", section: "vowels", title: "OI sounds like “wa”",
+    rule: "<b>OI</b> is one sound, <i>wa</i>: moi = mwa, roi = rwa, trois = trwa. Never <i>oy</i> like in toy.",
+    sounds: ["wa"],
     examples: [["moi", "me"], ["roi", "king"], ["noir", "black"], ["trois", "three"]],
     items: [
       { t: "hear", a: "moi", d: ["mot", "mou"], en: "me" },
@@ -108,74 +163,78 @@ window.RULES = [
       { t: "hear", a: "soir", d: ["sourd", "sur"], en: "evening" },
       { t: "hear", a: "trois", d: ["trou", "trop"], en: "three" },
       { t: "hear", a: "bois", d: ["beau", "bout"], en: "wood" },
-      { t: "read", w: "m[oi]", a: "wa", d: ["oy", "oh-ee"], en: "me" },
-      { t: "read", w: "n[oi]r", a: "wa", d: ["oy", "oh"], en: "black" },
-      { t: "read", w: "v[oy]age", a: "wa-y", d: ["oy", "oh-y"], en: "trip" },
+      { t: "read", w: "m[oi]", a: "wa", d: ["oy", "oh"], en: "me" },
+      { t: "read", w: "n[oi]r", a: "wa", d: ["oy", "oo"], en: "black" },
+      { t: "read", w: "r[oi]", a: "wa", d: ["oy", "eh"], en: "king" },
     ],
   },
   {
-    id: "oh", section: "vowels", title: "O, AU, EAU = oh",
-    rule: "<b>AU</b> and <b>EAU</b> sound exactly like <b>O</b>: a short <i>oh</i>, with no w at the end. <i>Eau</i> (water) is three letters and one sound.",
+    id: "oh", section: "vowels", title: "O, AU, EAU all sound like “oh”",
+    rule: "<b>AU</b> and <b>EAU</b> sound exactly like <b>O</b>: a short <i>oh</i>. <i>Eau</i> (water) is three letters and just one sound.",
+    sounds: ["oh"],
     examples: [["vélo", "bike"], ["chaud", "hot"], ["beau", "beautiful"], ["château", "castle"]],
     items: [
       { t: "hear", a: "peau", d: ["pou", "peu"], en: "skin" },
       { t: "hear", a: "beau", d: ["bout", "bu"], en: "beautiful" },
       { t: "hear", a: "faux", d: ["fou", "feu"], en: "false" },
       { t: "hear", a: "dos", d: ["doux", "deux"], en: "back" },
-      { t: "hear", a: "seau", d: ["sous", "ceux"], en: "bucket" },
       { t: "hear", a: "eau", d: ["ou", "eux"], en: "water" },
-      { t: "read", w: "b[eau]", a: "oh", d: ["eh-oo", "oo"], en: "beautiful" },
-      { t: "read", w: "ch[au]d", a: "oh", d: ["ow", "aw-oo"], en: "hot" },
-      { t: "read", w: "gât[eau]", a: "oh", d: ["ay-oo", "oo"], en: "cake" },
+      { t: "read", w: "b[eau]", a: "oh", d: ["oo", "ay"], en: "beautiful" },
+      { t: "read", w: "ch[au]d", a: "oh", d: ["ow", "oo"], en: "hot" },
+      { t: "read", w: "gât[eau]", a: "oh", d: ["ay", "oo"], en: "cake" },
+      { t: "read", w: "j[au]ne", a: "oh", d: ["ow", "oo"], en: "yellow" },
     ],
   },
   {
-    id: "eu", section: "vowels", title: "EU, ŒU = uh",
-    rule: "<b>EU</b> and <b>ŒU</b>: say <i>uh</i> with your lips rounded, as if you were about to say oo: deux, bleu, feu, sœur.",
+    id: "eu", section: "vowels", title: "EU: a rounded “uh”",
+    rule: "<b>EU</b> and <b>ŒU</b>: say <i>eh</i>, then round your lips as if for <i>oo</i>: deux, bleu, feu, sœur.",
+    sounds: ["eu"],
     examples: [["deux", "two"], ["bleu", "blue"], ["feu", "fire"], ["sœur", "sister"]],
     items: [
       { t: "hear", a: "peu", d: ["peau", "pou"], en: "a little" },
       { t: "hear", a: "feu", d: ["fou", "faux"], en: "fire" },
       { t: "hear", a: "deux", d: ["doux", "dos"], en: "two" },
       { t: "hear", a: "jeu", d: ["joue", "jus"], en: "game" },
-      { t: "hear", a: "veut", d: ["vous", "veau"], en: "wants" },
       { t: "hear", a: "eux", d: ["eau", "ou"], en: "them" },
-      { t: "read", w: "d[eu]x", a: "uh", d: ["yoo", "ee-oo"], en: "two" },
-      { t: "read", w: "c[œu]r", a: "uh", d: ["oh-oo", "ee"], en: "heart" },
-      { t: "read", w: "bl[eu]", a: "uh", d: ["yoo", "oo"], en: "blue" },
+      { t: "read", w: "d[eu]x", a: "eu", d: ["yoo", "oo"], en: "two" },
+      { t: "read", w: "c[œu]r", a: "eu", d: ["oo", "ee"], en: "heart" },
+      { t: "read", w: "bl[eu]", a: "eu", d: ["yoo", "oo"], en: "blue" },
     ],
   },
   {
-    id: "eh", section: "vowels", title: "È, Ê, AI, EI = eh",
+    id: "eh", section: "vowels", title: "È, Ê, AI, EI sound like “eh”",
     rule: "<b>È</b>, <b>Ê</b>, <b>AI</b> and <b>EI</b> all say <i>eh</i>, the e of <i>bed</i>: mère, fête, lait, neige.",
+    sounds: ["eh"],
     examples: [["mère", "mother"], ["fête", "party"], ["lait", "milk"], ["neige", "snow"]],
     items: [
-      { t: "read", w: "l[ai]t", a: "eh", d: ["a-ee", "eye"], en: "milk" },
+      { t: "read", w: "l[ai]t", a: "eh", d: ["eye", "ee"], en: "milk" },
       { t: "read", w: "m[è]re", a: "eh", d: ["ee", "uh"], en: "mother" },
       { t: "read", w: "f[ê]te", a: "eh", d: ["ee", "eye"], en: "party" },
       { t: "read", w: "n[ei]ge", a: "eh", d: ["ee", "eye"], en: "snow" },
-      { t: "read", w: "m[ai]son", a: "eh", d: ["a-ee", "eye"], en: "house" },
+      { t: "read", w: "m[ai]son", a: "eh", d: ["eye", "ee"], en: "house" },
       { t: "hear", a: "lait", d: ["loup", "lu"], en: "milk" },
       { t: "hear", a: "mais", d: ["mou", "mot"], en: "but" },
     ],
   },
   {
-    id: "ay", section: "vowels", title: "É, -ER, -EZ = ay",
-    rule: "<b>É</b> is a short <i>ay</i>, with no y at the end. The endings <b>-er</b> and <b>-ez</b> sound the same, and so does <b>et</b> (and): parler, nez, et.",
+    id: "ay", section: "vowels", title: "É, -ER, -EZ sound like “ay”",
+    rule: "<b>É</b> is a short <i>ay</i>, with no y at the end. The word endings <b>-er</b> and <b>-ez</b> sound the same, and so does <b>et</b> (and): parler, nez, et.",
+    sounds: ["ay"],
     examples: [["café", "coffee"], ["été", "summer"], ["parler", "to speak"], ["nez", "nose"]],
     items: [
       { t: "read", w: "caf[é]", a: "ay", d: ["ee", "silent"], en: "coffee" },
       { t: "read", w: "parl[er]", a: "ay", d: ["air", "er"], en: "to speak" },
-      { t: "read", w: "n[ez]", a: "ay", d: ["ez", "eez"], en: "nose" },
-      { t: "read", w: "[et]", a: "ay", d: ["et", "eh-t"], en: "and" },
-      { t: "read", w: "[é]t[é]", a: "ay", d: ["ee", "eh-t"], en: "summer" },
+      { t: "read", w: "n[ez]", a: "ay", d: ["ez", "ee"], en: "nose" },
+      { t: "read", w: "[et]", a: "ay", d: ["et", "eh"], en: "and" },
+      { t: "read", w: "[é]t[é]", a: "ay", d: ["ee", "et"], en: "summer" },
       { t: "hear", a: "thé", d: ["tu", "tout"], en: "tea" },
       { t: "hear", a: "fée", d: ["feu", "fou"], en: "fairy" },
     ],
   },
   {
-    id: "le", section: "vowels", title: "LE = luh, LES = lay",
+    id: "le", section: "vowels", title: "LE says “luh”, LES says “lay”",
     rule: "A plain <b>e</b> in a small word is a soft <i>uh</i>: le, de, je, ce. Add an <b>s</b> and it becomes <i>ay</i>: les, des, ces. That's how you hear the plural: <i>le chat</i>, <i>les chats</i>.",
+    sounds: ["uh", "ay"],
     examples: [["le", "the (one)"], ["les", "the (several)"], ["je", "I"], ["j'ai", "I have"]],
     items: [
       { t: "hear", a: "les", d: ["le"], en: "the (several)" },
@@ -184,15 +243,16 @@ window.RULES = [
       { t: "hear", a: "de", d: ["des"], en: "of" },
       { t: "hear", a: "ces", d: ["ce"], en: "these" },
       { t: "hear", a: "j'ai", d: ["je"], en: "I have" },
-      { t: "hear", a: "je", d: ["j'ai"], en: "I" },
       { t: "read", w: "l[e]", a: "uh", d: ["ay", "ee"], en: "the" },
+      { t: "read", w: "l[es]", a: "ay", d: ["less", "uh"], en: "the (several)" },
     ],
   },
 
   // ---------------- nose sounds ----------------
   {
-    id: "an", section: "nose", title: "AN, EN, AM, EM = an~",
-    rule: "The first nose sound: open your mouth for <i>ah</i> and let the air out through your <b>nose</b>. The n is not said. Blanc, enfant, temps. Pinch your nose while you say it: you'll feel it buzz.",
+    id: "an", section: "nose", title: "AN, EN: “ah” through the nose",
+    rule: "The first nose sound. Open your mouth for <i>ah</i> and let the air out through your <b>nose</b>. Don't say the n! Blanc, enfant, temps. Pinch your nose while you say it: you'll feel it buzz.",
+    sounds: ["an"],
     examples: [["blanc", "white"], ["enfant", "child"], ["chambre", "bedroom"], ["temps", "time"]],
     items: [
       { t: "hear", a: "lent", d: ["long"], en: "slow" },
@@ -201,14 +261,15 @@ window.RULES = [
       { t: "hear", a: "sans", d: ["son", "saint"], en: "without" },
       { t: "hear", a: "temps", d: ["thon"], en: "time" },
       { t: "hear", a: "dent", d: ["don", "dos"], en: "tooth" },
-      { t: "read", w: "bl[an]c", a: "an~", d: ["an", "on~"], en: "white" },
-      { t: "read", w: "t[em]ps", a: "an~", d: ["em", "in~"], en: "time" },
-      { t: "read", w: "[en]fant", a: "an~", d: ["en", "in~"], en: "child" },
+      { t: "read", w: "bl[an]c", a: "an", d: ["man", "on"], en: "white" },
+      { t: "read", w: "t[em]ps", a: "an", d: ["em", "in"], en: "time" },
+      { t: "read", w: "[en]fant", a: "an", d: ["en", "in"], en: "child" },
     ],
   },
   {
-    id: "on", section: "nose", title: "ON, OM = on~",
-    rule: "The second nose sound: round your lips as for <i>oh</i> and send it through the nose: bon, pont, nom. No n at the end.",
+    id: "on", section: "nose", title: "ON: “oh” through the nose",
+    rule: "The second nose sound. Round your lips as for <i>oh</i> and send it through the nose: bon, pont, nom. Don't say the n!",
+    sounds: ["on"],
     examples: [["bon", "good"], ["pont", "bridge"], ["nom", "name"], ["son", "sound"]],
     items: [
       { t: "hear", a: "long", d: ["lent"], en: "long" },
@@ -217,29 +278,32 @@ window.RULES = [
       { t: "hear", a: "son", d: ["sans"], en: "sound" },
       { t: "hear", a: "bon", d: ["banc", "bain"], en: "good" },
       { t: "hear", a: "rond", d: ["rang"], en: "round" },
-      { t: "read", w: "b[on]", a: "on~", d: ["on", "bone"], en: "good" },
-      { t: "read", w: "n[om]", a: "on~", d: ["om", "an~"], en: "name" },
+      { t: "read", w: "b[on]", a: "on", d: ["on2", "bone"], en: "good" },
+      { t: "read", w: "n[om]", a: "on", d: ["om", "an"], en: "name" },
+      { t: "read", w: "p[on]t", a: "on", d: ["on2", "an"], en: "bridge" },
     ],
   },
   {
-    id: "in", section: "nose", title: "IN, AIN, EIN, UN = in~",
-    rule: "The third nose sound has many spellings: <b>in, im, ain, aim, ein, un</b>. Mouth as for the <i>a</i> of <i>bag</i>, air through the nose: vin, pain, plein, un.",
+    id: "in", section: "nose", title: "IN, AIN, EIN, UN: the third nose sound",
+    rule: "The third nose sound has many spellings: <b>in, im, ain, aim, ein, un</b>. Say the <i>a</i> of <i>bag</i> and let it go through your nose: vin, pain, plein, un.",
+    sounds: ["in"],
     examples: [["vin", "wine"], ["pain", "bread"], ["plein", "full"], ["un", "one"]],
     items: [
       { t: "hear", a: "vin", d: ["vent", "vont"], en: "wine" },
       { t: "hear", a: "pain", d: ["pont", "peine"], en: "bread" },
       { t: "hear", a: "main", d: ["mon", "mine"], en: "hand" },
       { t: "hear", a: "bain", d: ["banc", "bon"], en: "bath" },
-      { t: "read", w: "p[ain]", a: "in~", d: ["ayn", "an~"], en: "bread" },
-      { t: "read", w: "[un]", a: "in~", d: ["oon", "un"], en: "one" },
-      { t: "read", w: "f[aim]", a: "in~", d: ["aim", "an~"], en: "hunger" },
-      { t: "read", w: "pl[ein]", a: "in~", d: ["ayn", "een"], en: "full" },
+      { t: "read", w: "p[ain]", a: "in", d: ["ain", "an"], en: "bread" },
+      { t: "read", w: "[un]", a: "in", d: ["oon", "un"], en: "one" },
+      { t: "read", w: "f[aim]", a: "in", d: ["aim", "an"], en: "hunger" },
+      { t: "read", w: "pl[ein]", a: "in", d: ["ane", "ee"], en: "full" },
     ],
   },
   {
-    id: "nvowel", section: "nose", title: "N + vowel: no nose",
-    rule: "When a <b>vowel</b> (or a second n) comes after the n, the nose switches off and you say the n: fin → fi-<b>n</b>e, bon → bo-<b>nn</b>e, un → u-<b>n</b>e. Same with m: pomme.",
-    labels: ["🔊 n said", "👃 nose only"],
+    id: "nvowel", section: "nose", title: "N + a vowel: no nose sound",
+    rule: "When a <b>vowel</b> (or a second n) comes after the n, the nose switches off and you say the n: fin → fi-<b>n</b>e, bon → bo-<b>nn</b>e, un → u-<b>n</b>e.",
+    sounds: ["n"],
+    said: NOSE,
     examples: [["fin", "end"], ["fine", "thin"], ["un", "one"], ["une", "one (girl)"]],
     items: [
       { t: "hear", a: "fine", d: ["fin"], en: "thin" },
@@ -261,6 +325,7 @@ window.RULES = [
   {
     id: "endcons", section: "ends", title: "The last consonant is silent",
     rule: "Most consonants at the very <b>end</b> of a word are <b>silent</b>: peti(t), gran(d), tro(p), ne(z), pri(x). Sometimes two in a row: vin(gt), tem(ps). A few words say it anyway: bus, sud.",
+    sounds: ["silent"],
     examples: [["petit", "small"], ["grand", "big"], ["trop", "too much"], ["vingt", "twenty"]],
     items: [
       { t: "said", w: "peti[t]", yes: false, en: "small" },
@@ -279,6 +344,7 @@ window.RULES = [
   {
     id: "careful", section: "ends", title: "CaReFuL: C, R, F, L are said",
     rule: "Remember <b>CaReFuL</b>: a final <b>c, r, f</b> or <b>l</b> is usually said: sac, bonjour, chef, sel. Two famous exceptions: blan(c) and genti(l).",
+    sounds: [],
     examples: [["sac", "bag"], ["bonjour", "hello"], ["chef", "boss"], ["sel", "salt"]],
     items: [
       { t: "said", w: "sa[c]", yes: true, en: "bag" },
@@ -294,9 +360,10 @@ window.RULES = [
     ],
   },
   {
-    id: "finale", section: "ends", title: "Final E: silent, but it wakes the consonant",
+    id: "finale", section: "ends", title: "Final E: silent, but it wakes the letter before",
     rule: "A final <b>e</b> is silent, but it makes the consonant before it heard: peti(t) → peti<b>t</b>e, gran(d) → gran<b>d</b>e. That's how you hear a girl: <i>il est petit</i>, <i>elle est petite</i>.",
-    examples: [["petit", "small (boy)"], ["petite", "small (girl)"], ["vert", "green"], ["verte", "green (girl)"]],
+    sounds: ["silent"],
+    examples: [["petit", "small (boy)"], ["petite", "small (girl)"], ["grand", "big (boy)"], ["grande", "big (girl)"]],
     items: [
       { t: "hear", a: "petite", d: ["petit"], en: "small (girl)" },
       { t: "hear", a: "petit", d: ["petite"], en: "small (boy)" },
@@ -311,8 +378,9 @@ window.RULES = [
     ],
   },
   {
-    id: "er", section: "ends", title: "-ER at the end = ay",
+    id: "er", section: "ends", title: "-ER at the end sounds like “ay”",
     rule: "<b>-er</b> at the end of verbs and many words sounds <i>ay</i>, and the r is silent: parler, chanter, boulanger. But <b>-ir</b> and <b>-oir</b> keep their r: finir, soir.",
+    sounds: ["ay"],
     examples: [["parler", "to speak"], ["chanter", "to sing"], ["finir", "to finish"], ["soir", "evening"]],
     items: [
       { t: "said", w: "parle[r]", yes: false, en: "to speak" },
@@ -328,7 +396,8 @@ window.RULES = [
   },
   {
     id: "verbs", section: "ends", title: "Verbs: -E, -ES, -ENT are silent",
-    rule: "On verbs, <b>-e</b>, <b>-es</b> and <b>-ent</b> are silent: <i>il parle</i>, <i>tu parles</i>, <i>ils parlent</i> all sound exactly the same! Only on verbs: in <i>le vent</i> (the wind) or <i>souvent</i> (often), -ent is the nose sound an~.",
+    rule: "At the end of verbs, <b>-e</b>, <b>-es</b> and <b>-ent</b> are silent: <i>il parle</i>, <i>tu parles</i>, <i>ils parlent</i> all sound exactly the same! Only on verbs: in <i>le vent</i> (the wind) or <i>souvent</i> (often), -ent is the nose sound “an”.",
+    sounds: ["silent"],
     examples: [["il parle", "he speaks"], ["tu parles", "you speak"], ["ils parlent", "they speak"], ["le vent", "the wind"]],
     items: [
       { t: "said", w: "ils parl[ent]", yes: false, en: "they speak" },
@@ -341,8 +410,9 @@ window.RULES = [
     ],
   },
   {
-    id: "plural", section: "ends", title: "Plural S and X are silent",
+    id: "plural", section: "ends", title: "The plural S and X are silent",
     rule: "The <b>s</b> or <b>x</b> that makes a plural is silent: les chat(s), des livre(s), des gâteau(x). You hear the plural in <b>les / des</b>, not at the end of the word.",
+    sounds: ["silent"],
     examples: [["les chats", "the cats"], ["des livres", "some books"], ["des gâteaux", "cakes"]],
     items: [
       { t: "said", w: "les chat[s]", yes: false, en: "the cats" },
@@ -356,6 +426,7 @@ window.RULES = [
   {
     id: "h", section: "ends", title: "H is always silent",
     rule: "<b>H</b> is never said: hôtel = ôtel, homme = omme, heure = eur. And <b>TH</b> is just a t: thé.",
+    sounds: ["silent", "t"],
     examples: [["hôtel", "hotel"], ["homme", "man"], ["heure", "hour"], ["thé", "tea"]],
     items: [
       { t: "said", w: "[h]ôtel", yes: false, en: "hotel" },
@@ -369,14 +440,15 @@ window.RULES = [
   },
   {
     id: "little", section: "ends", title: "Little words: ET, EST, CHEZ",
-    rule: "Learn these by heart, their last letters are silent: <b>et</b> (and) = ay, <b>est</b> (is) = eh, <b>chez</b> (at someone's place) = shay, <b>les</b> = lay.",
+    rule: "Learn these by heart, their last letters are silent: <b>et</b> (and) = ay, <b>est</b> (is) = eh, <b>chez</b> (at someone's place) = shay.",
+    sounds: ["ay", "eh"],
     examples: [["et", "and"], ["il est", "he is"], ["chez moi", "at my place"]],
     items: [
       { t: "said", w: "e[t]", yes: false, en: "and" },
       { t: "said", w: "il e[st]", yes: false, en: "he is" },
       { t: "said", w: "che[z] moi", yes: false, en: "at my place" },
-      { t: "read", w: "il [est]", a: "eh", d: ["est", "east"], en: "he is" },
-      { t: "read", w: "l[es]", a: "ay", d: ["less", "uh"], en: "the (several)" },
+      { t: "read", w: "il [est]", a: "eh", d: ["est", "ee"], en: "he is" },
+      { t: "read", w: "ch[ez] moi", a: "ay", d: ["ez", "ee"], en: "at my place" },
     ],
   },
 
@@ -384,10 +456,12 @@ window.RULES = [
   {
     id: "liaison", section: "links", title: "Linking: sleeping letters wake up",
     rule: "Before a word that starts with a <b>vowel</b> (or a silent h), a sleeping last letter wakes up and jumps onto the next word: les‿amis = lé-<b>z</b>ami. <b>S</b> and <b>X</b> wake up as <b>z</b>, <b>D</b> as <b>t</b>, <b>N</b> stays n.",
-    labels: LINK,
+    sounds: ["z"],
+    said: LINK,
     examples: [["les amis", "the friends"], ["vous avez", "you have"], ["un ami", "a friend"], ["petit ami", "boyfriend"]],
     items: [
       { t: "said", w: "le[s] amis", yes: true, en: "the friends" },
+      { t: "said", w: "le[s] chats", yes: false, en: "the cats" },
       { t: "said", w: "vou[s] avez", yes: true, en: "you have" },
       { t: "said", w: "vou[s] parlez", yes: false, en: "you speak" },
       { t: "said", w: "u[n] ami", yes: true, en: "a friend" },
@@ -400,14 +474,13 @@ window.RULES = [
       { t: "said", w: "il[s] sont", yes: false, en: "they are" },
       { t: "said", w: "le[s] hôtels", yes: true, en: "the hotels" },
       { t: "said", w: "gran[d] homme", yes: true, en: "great man" },
-      { t: "read", w: "les amis", a: "lé-zami", d: ["lé-ami"], en: "the friends" },
-      { t: "read", w: "deux ans", a: "deu-zan", d: ["deu-an"], en: "two years" },
     ],
   },
   {
     id: "et", section: "links", title: "Never link after ET",
-    rule: "<b>Et</b> (and) never links: <i>et elle</i> is é… elle, with no t. And some h's block the link too: <i>les héros</i> is lé… éro.",
-    labels: LINK,
+    rule: "<b>Et</b> (and) never links: <i>et elle</i> is “ay… elle”, with no t. And some h's block the link too: <i>les héros</i> is “lay… ayro”.",
+    sounds: [],
+    said: LINK,
     examples: [["et elle", "and her"], ["et un", "and one"], ["les héros", "the heroes"]],
     items: [
       { t: "said", w: "e[t] elle", yes: false, en: "and her" },
@@ -420,8 +493,9 @@ window.RULES = [
 
   // ---------------- consonants ----------------
   {
-    id: "c", section: "consonants", title: "C = s or k, Ç = s",
+    id: "c", section: "consonants", title: "C sounds like s or k, Ç like s",
     rule: "<b>C</b> before <b>e, i, y</b> sounds <i>s</i>: merci, cinéma. Before anything else it's <i>k</i>: café, cube. <b>Ç</b>, with its little tail, is always <i>s</i>: garçon.",
+    sounds: ["s", "k"],
     examples: [["merci", "thank you"], ["cinéma", "cinema"], ["café", "coffee"], ["garçon", "boy"]],
     items: [
       { t: "read", w: "[c]inéma", a: "s", d: ["k"], en: "cinema" },
@@ -434,23 +508,25 @@ window.RULES = [
     ],
   },
   {
-    id: "g", section: "consonants", title: "G = zh or g, J = zh",
+    id: "g", section: "consonants", title: "G sounds like zh or g, J like zh",
     rule: "<b>G</b> before <b>e, i, y</b> sounds <i>zh</i>, the s of <i>measure</i>: girafe, orange. Otherwise it's a hard <i>g</i>: gâteau. <b>GU</b> stays hard: guitare. <b>J</b> is always zh, never the English j: je, bonjour.",
+    sounds: ["zh", "g"],
     examples: [["girafe", "giraffe"], ["orange", "orange"], ["gâteau", "cake"], ["bonjour", "hello"]],
     items: [
       { t: "read", w: "[g]irafe", a: "zh", d: ["g", "dj"], en: "giraffe" },
       { t: "read", w: "oran[g]e", a: "zh", d: ["g", "dj"], en: "orange" },
       { t: "read", w: "man[g]er", a: "zh", d: ["g"], en: "to eat" },
       { t: "read", w: "[g]âteau", a: "g", d: ["zh"], en: "cake" },
-      { t: "read", w: "[g]uitare", a: "g", d: ["zh", "gw"], en: "guitar" },
+      { t: "read", w: "[gu]itare", a: "g", d: ["zh", "gw"], en: "guitar" },
       { t: "read", w: "gara[g]e", a: "zh", d: ["g", "dj"], en: "garage" },
       { t: "read", w: "[j]our", a: "zh", d: ["dj", "y"], en: "day" },
       { t: "read", w: "bon[j]our", a: "zh", d: ["dj"], en: "hello" },
     ],
   },
   {
-    id: "s", section: "consonants", title: "S between vowels = z",
+    id: "s", section: "consonants", title: "S between two vowels sounds like z",
     rule: "One <b>s</b> between two vowels sounds <i>z</i>: maison, rose. <b>SS</b> stays <i>s</i>. So <i>poisson</i> (fish) and <i>poison</i> are not the same word!",
+    sounds: ["z", "s"],
     examples: [["maison", "house"], ["rose", "pink"], ["poisson", "fish"], ["poison", "poison"]],
     items: [
       { t: "read", w: "mai[s]on", a: "z", d: ["s"], en: "house" },
@@ -466,14 +542,15 @@ window.RULES = [
     ],
   },
   {
-    id: "ch", section: "consonants", title: "CH = sh, PH = f, QU = k",
+    id: "ch", section: "consonants", title: "CH sounds like sh, PH like f, QU like k",
     rule: "<b>CH</b> is <i>sh</i>: chat, chocolat. Never the ch of <i>cheese</i>. <b>PH</b> is <i>f</i>: photo. <b>QU</b> is just <i>k</i>, no w: qui, quatre.",
+    sounds: ["sh", "f", "k"],
     examples: [["chat", "cat"], ["chocolat", "chocolate"], ["photo", "photo"], ["quatre", "four"]],
     items: [
       { t: "read", w: "[ch]at", a: "sh", d: ["ch", "k"], en: "cat" },
       { t: "read", w: "[ch]ocolat", a: "sh", d: ["ch", "k"], en: "chocolate" },
       { t: "read", w: "va[ch]e", a: "sh", d: ["ch"], en: "cow" },
-      { t: "read", w: "[ph]oto", a: "f", d: ["p", "p-h"], en: "photo" },
+      { t: "read", w: "[ph]oto", a: "f", d: ["ph"], en: "photo" },
       { t: "read", w: "[qu]atre", a: "k", d: ["kw"], en: "four" },
       { t: "read", w: "[qu]i", a: "k", d: ["kw"], en: "who" },
       { t: "hear", a: "chou", d: ["sous"], en: "cabbage" },
@@ -481,8 +558,9 @@ window.RULES = [
     ],
   },
   {
-    id: "gn", section: "consonants", title: "GN = ny, ILL = y",
+    id: "gn", section: "consonants", title: "GN sounds like ny, ILL like y",
     rule: "<b>GN</b> is the <i>ny</i> of canyon: montagne. <b>ILL</b>, and <b>IL</b> after a vowel, is a <i>y</i>: fille, travail, soleil. Three exceptions keep their l: ville, mille, tranquille.",
+    sounds: ["ny", "y", "l"],
     examples: [["montagne", "mountain"], ["gagner", "to win"], ["fille", "girl"], ["soleil", "sun"]],
     items: [
       { t: "read", w: "monta[gn]e", a: "ny", d: ["gn", "n"], en: "mountain" },
@@ -499,18 +577,18 @@ window.RULES = [
   {
     id: "r", section: "consonants", title: "The French R",
     rule: "The French <b>R</b> comes from the back of the throat, like a soft gargle or gently clearing your throat. Not rolled like Spanish, not English: rouge, Paris, merci.",
+    sounds: ["r"],
     examples: [["rouge", "red"], ["Paris", "Paris"], ["merci", "thank you"]],
     items: [
-      { t: "read", w: "[r]ouge", a: "throat", d: ["rolled", "English r"], en: "red" },
-      { t: "read", w: "Pa[r]is", a: "throat", d: ["rolled", "English r"], en: "Paris" },
-      { t: "read", w: "me[r]ci", a: "throat", d: ["rolled", "English r"], en: "thank you" },
+      { t: "read", w: "[r]ouge", a: "r", d: ["rolled", "rEn"], en: "red" },
+      { t: "read", w: "Pa[r]is", a: "r", d: ["rolled", "rEn"], en: "Paris" },
+      { t: "read", w: "me[r]ci", a: "r", d: ["rolled", "rEn"], en: "thank you" },
     ],
   },
 ];
 
-// The tracks, in order. Each one teaches its rules (the briefing shows them), then races you on them,
-// mixed with rules from earlier tracks. A podium finish (top 3) opens the next track.
-//   theme: the look of the road (see THEMES in game/road.js)
+// The tracks, in order. Each one: learn its rules (one card at a time, with a quick try), a practice lap,
+// then the race. A podium (top 3) opens the next track.  theme: the look of the road (game/road.js)
 window.TRACKS = [
   { id: "paris", name: "Paris Boulevard", theme: "city", rules: ["stress", "ou", "u", "oi"] },
   { id: "chateau", name: "Château Loop", theme: "country", rules: ["oh", "eu", "eh", "ay", "le"] },

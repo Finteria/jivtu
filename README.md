@@ -12,19 +12,27 @@ voice Denise, made with edge-tts and checked by Whisper).
 
 ## How it plays
 
-- **Briefing**: the track's rules from the sheet, with words to tap and hear (🐢 slowly).
-- **The race**: 3 laps, 4 answer gates per lap, against Escargot 🐌, Souris 🐭 and Le Coq 🐓. The banner shows the
-  next gate's question; the sign over each lane (and the button under it) is an answer. Steer into the right lane:
-  turbo. The wrong lane: spin-out, and the race waits while a card explains the rule (and says the word).
-- **Gates**: *hear* (which word does the voice say?), *read* (how do you read the coloured letters? lanes in the
-  sheet's sound keys: oo, ü, wa, an~…), *said* (is this letter said / linked?), *stress* (cho-co-LAT or CHO-co-lat?).
-- **On the road**: 🪙 coins, 🎁 gifts with an item: 🚀 turbo, 🛡️ shield (one free mistake), 🔍 magnifier (crosses
-  out a wrong lane).
-- **Progress**: a podium (top 3) opens the next track. Missed gates come back in later races until they're right
-  twice in a row. The Rule Sheet shows a dot per gate: green right, red to fix. Coins unlock drivers and paint in the
-  Garage. Everything stays on the device (localStorage, keys `jiv-…`).
-- **Controls**: tap a lane button, swipe or tap the left / right of the road, or ← → / 1 2 3 on a keyboard;
-  space uses the item, Esc pauses.
+Every track has three steps, shown as a checklist on the track's page:
+
+1. **📖 Learn**: the track's rules, one card at a time. Each card has the **sound card** (below), the rule in plain
+   words, example words to tap and hear (🐢 slowly), and two quick "try it" questions. A wrong try shows the rule.
+2. **🏋️ Practice lap**: 6 gates on the road, no rivals.
+3. **🏁 Race**: 8 gates against Escargot 🐌, Souris 🐭 and Le Coq 🐓. A podium (top 3) opens the next track.
+
+On the road the screen is split: **the road on top, the question below**. The kart drives to each gate and
+**waits there until you answer**: no clock, no steering. Tap an answer (its button has the colour of its lane's sign):
+right, and the kart takes that lane and boosts through; wrong, and it bumps the barrier, the rule shows, and you pick
+again. Your race place depends on how many gates you got right on the **first try** (💡 "Show me the rule" is always
+there, and costs a little). Missed gates come back in later laps until they're right twice in a row.
+
+**Sound cards** tie each French sound to an English word Jiv already knows: 🐺 **oo** "like f<u>oo</u>d", 🏰 **oh**
+"like g<u>o</u>", 🦒 **zh** "like mea<u>s</u>ure". Sounds English doesn't have (u, eu, the nose sounds, the French r)
+come with a "how to make it" tip instead. "How does the yellow part sound?" questions answer with these cards, and
+the wrong answers are the English-style mistakes (🐄 ow as in c<u>ow</u>, 🧸 oy as in t<u>oy</u>). The **Sound
+Chart** shows them all; the **Rule Sheet** shows every rule with a dot per gate (green right, red to fix).
+
+Gates ask four kinds of question: 👂 which word do you hear? · 👀 how does the yellow part sound? · 🤔 do you say
+the yellow letter (or link it)? · 🎯 which syllable gets the push? Keyboard: 1–3 answer, H hint, space replays.
 
 | Track | Theme | Rules |
 |---|---|---|
@@ -41,15 +49,15 @@ voice Denise, made with edge-tts and checked by Whisper).
 
 ```
 index.html              the one page: the road canvas, the screens on top
-game/rules.js           THE RULE SHEET: sound keys, sections, every rule with its examples and gates; the tracks
+game/rules.js           THE RULE SHEET: the sound cards, every rule with its examples and gates, the tracks
 game/road.js            the pseudo-3D road: track building, projection, scenery, gates, karts (drawn on a canvas)
-game/game.js            the game: screens, the race (player, rivals, gates, items), the HUD, input
+game/game.js            the game: screens (track steps, learn, play, results, sheet, sound chart), the question box, the race
 game/kit.js             saving, progress, trophies, coins, sound effects, the French voice
 game/game.css           the look
 audio/*.mp3, index.js   the French voice: one clip per text, and the map from text to file
 tools/                  make-audio.sh (texts.mjs → tts.py → check-audio.py)
 sw.js, manifest         offline copy (voice included) and "Add to Home Screen" (full screen, portrait)
-tests/                  static checks (node) + headless-Chrome races on every track
+tests/                  static checks (node) + headless Chrome: the whole learn → practice → race flow, every track
 scripts/                test.sh, deploy.sh
 deploy/                 the container's Caddyfile + the block for the edge Caddy
 ```
@@ -58,8 +66,8 @@ deploy/                 the container's Caddyfile + the block for the edge Caddy
 
 Edit `game/rules.js` (the format is at the top), then `tools/make-audio.sh` (records the new words; Whisper checks
 them, read its DIFF lines: homophones like *ils jouent / il joue* are fine) and `scripts/test.sh`.
-In a *hear* gate, the words must sound different (*vert / verte* was too close and was replaced). Lane texts stay
-at 12 characters or less. Each rule is taught on exactly one track (`TRACKS` at the bottom of the file).
+In a *hear* gate, the words must sound different (*vert / verte* was too close and was replaced). A "read" gate's answer must be one of its rule's own
+sound cards (so it was taught first). Each rule is taught on exactly one track (`TRACKS` at the bottom of the file).
 
 ## The voice
 

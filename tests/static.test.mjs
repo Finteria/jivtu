@@ -34,7 +34,7 @@ function sandbox() {
   ctx.window = ctx;
   vm.runInContext(read("game/kit.js"), ctx);
   vm.runInContext(read("game/rules.js"), ctx);
-  return { ctx, Kit: ctx.Kit, RULES: plain(ctx.RULES), TRACKS: plain(ctx.TRACKS), SECTIONS: plain(ctx.SECTIONS), KEYS: plain(ctx.KEYS) };
+  return { ctx, Kit: ctx.Kit, RULES: plain(ctx.RULES), TRACKS: plain(ctx.TRACKS), SECTIONS: plain(ctx.SECTIONS), SOUNDS: plain(ctx.SOUNDS) };
 }
 const marks = (s) => (String(s).match(/\[[^\]]+\]/g) || []).length;
 
@@ -91,7 +91,7 @@ test("every track has enough gates for a race (12) without repeating one", () =>
 });
 
 test("every gate is well formed and fits on the road", () => {
-  const { RULES } = sandbox();
+  const { RULES, SOUNDS } = sandbox();
   for (const r of RULES) {
     const keys = new Set();
     for (const it of r.items) {
@@ -104,26 +104,38 @@ test("every gate is well formed and fits on the road", () => {
       if (it.t === "said") {
         assert.equal(marks(it.w), 1, `${where}: one coloured part`);
         assert.equal(typeof it.yes, "boolean", `${where}: says if it's said`);
-        continue;
-      }
-      const options = [it.a, ...it.d];
-      assert.ok(options.length === 2 || options.length === 3, `${where}: 2 or 3 lanes`);
-      assert.equal(new Set(options).size, options.length, `${where}: lanes all different`);
-      for (const o of options) assert.ok(o.length <= 12, `${where}: "${o}" fits on a sign (12 characters)`);
-      if (it.t === "hear") assert.ok(options.every((o) => !/[\[\]]/.test(o)), `${where}: plain words`);
-      if (it.t === "stress") {
-        assert.match(it.a, /-[A-ZÀ-Ý]+$/, `${where}: the answer stresses the last syllable`);
-        for (const o of options) assert.equal(o.replace(/-/g, "").toLowerCase(), it.w.toLowerCase(), `${where}: "${o}" is the word cut in syllables`);
+      } else if (it.t === "stress") {
+        const syl = it.a.split("-");
+        assert.ok(syl.length >= 2 && syl.length <= 3, `${where}: 2 or 3 syllables`);
+        assert.equal(syl.join("").toLowerCase(), it.w.toLowerCase(), `${where}: the syllables make the word`);
+      } else {
+        const options = [it.a, ...it.d];
+        assert.ok(options.length === 2 || options.length === 3, `${where}: 2 or 3 answers`);
+        assert.equal(new Set(options).size, options.length, `${where}: answers all different`);
+        if (it.t === "hear") for (const o of options) assert.ok(o.length <= 12 && !/[\[\]]/.test(o), `${where}: "${o}" is a short plain word`);
+        if (it.t === "read") {
+          assert.ok(marks(it.w) >= 1, `${where}: a coloured part`);
+          for (const o of options) assert.ok(SOUNDS[o], `${where}: sound card ${o} exists`);
+          assert.ok(!SOUNDS[it.a].trap, `${where}: the answer is a real French sound`);
+          assert.ok(r.sounds.includes(it.a), `${where}: the answer is one of the rule's own sound cards (${r.sounds.join(", ")})`);
+        }
       }
     }
-    for (const l of r.labels || []) assert.ok(l.length <= 14, `${r.id}: label ${l} fits`);
+    if (r.said) assert.equal(r.said.length, 5, `${r.id}: said = yes, no, question, yes sign, no sign`);
   }
 });
 
-test("the sound keys the lanes use are explained on the sheet", () => {
-  const { KEYS } = sandbox();
-  const known = new Set(KEYS.map(([k]) => k));
-  for (const k of ["oo", "ü", "wa", "oh", "uh", "eh", "ay", "an~", "on~", "in~", "sh", "zh", "dj", "ny", "y"]) assert.ok(known.has(k), `${k} is explained`);
+test("the sound cards: every French sound has an English match or a tip, and a word to hear", () => {
+  const { RULES, SOUNDS } = sandbox();
+  for (const [id, s] of Object.entries(SOUNDS)) {
+    assert.ok(s.emoji && s.name && s.name.length <= 10, `${id}: emoji and a short name`);
+    if (s.en) assert.match(s.en, /\[[^\]]+\]/, `${id}: the matching part of the English word is marked`);
+    if (s.trap) { assert.ok(s.en, `${id}: a trap shows the English word`); continue; }
+    assert.ok(s.like, `${id}: says how it sounds`);
+    assert.ok(s.en || s.tip || id === "silent", `${id}: an English word or a tip`);
+    if (id !== "silent") assert.ok(s.word && s.spell, `${id}: a French word to hear and its spellings`);
+  }
+  for (const r of RULES) for (const id of r.sounds) assert.ok(SOUNDS[id] && !SOUNDS[id].trap, `${r.id}: teaches sound card ${id}`);
 });
 
 // ---------- the voice ----------
