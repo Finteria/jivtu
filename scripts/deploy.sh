@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test, push and deploy Jiv's Apps to jiv.sajit.ch on this machine.
+# Test, push and deploy Grand Prix des Sons to jiv.sajit.ch on this machine.
 # usage: scripts/deploy.sh                  deploy the current commit on main
 #        scripts/deploy.sh <sha>            roll back to an earlier deployed image (jiv-apps:<sha>)
 set -euo pipefail
@@ -19,7 +19,7 @@ run() {
 # With a version, the page must also carry that build's stamp (see Dockerfile), proving the new image is the one serving.
 live_ok() {
   local expect="<title>"
-  [ -n "${1:-}" ] && expect="store.js?v=$1"
+  [ -n "${1:-}" ] && expect="game.js?v=$1"
   for _ in $(seq 20); do
     curl -sf -H "Host: $DOMAIN" http://127.0.0.1/ | grep -qF "$expect" && return 0
     sleep 0.5
