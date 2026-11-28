@@ -1,0 +1,20 @@
+# Block for the edge Caddy (~/edge/Caddyfile, mounted into the edge container).
+# Kept here as the record of what was added there. After editing it:
+#   docker exec edge caddy validate --config /etc/caddy/Caddyfile
+#   docker exec edge caddy reload --config /etc/caddy/Caddyfile
+
+(jiv-apps) {
+	encode gzip
+	reverse_proxy jiv-apps:80
+}
+
+jiv.sajit.ch {
+	import jiv-apps
+}
+
+# Cloudflare "Flexible" SSL reaches us over plain HTTP; only redirect visitors who are really on http
+http://jiv.sajit.ch {
+	@visitor_http header X-Forwarded-Proto http
+	redir @visitor_http https://jiv.sajit.ch{uri} permanent
+	import jiv-apps
+}

@@ -1,0 +1,23 @@
+# Inside the jiv-apps container. TLS, the domain and the http→https redirect are the edge Caddy's job.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	root * /srv
+	encode gzip
+	# always revalidate (cheap 304s), so a deploy shows up at once and Cloudflare never keeps a stale page;
+	# the voice is the exception: a clip's file name never changes its sound, so it may be kept a week
+	@voice path /audio/*.mp3
+	header @voice Cache-Control "public, max-age=604800"
+	@rest not path /audio/*.mp3
+	header @rest Cache-Control "no-cache"
+	# the service worker may control the whole site
+	header /sw.js Service-Worker-Allowed "/"
+	file_server
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

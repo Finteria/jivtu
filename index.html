@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1222" />
+  <meta name="description" content="Jiv's apps: games to learn French, starting with pronunciation and reading." />
+  <title>Jiv's Apps</title>
+  <link rel="icon" href="shared/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="shared/icon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="shared/kit.css" />
+  <link rel="stylesheet" href="store/store.css" />
+</head>
+<body>
+  <main class="app store" id="app">
+    <header class="store-head">
+      <img class="logo" src="shared/icon.svg" alt="" />
+      <div>
+        <h1>Jiv's Apps</h1>
+        <p class="muted">Games to learn French. Pick an app and hit the gas.</p>
+      </div>
+    </header>
+    <p class="stats" id="stats"></p>
+    <section id="featured"></section>
+    <p class="label">All apps</p>
+    <ul id="apps" class="games" aria-label="Apps"></ul>
+    <p class="foot muted">Made for Jiv, with love from a friend. Progress stays on this device; works offline once opened. Add it to your home screen!</p>
+  </main>
+
+  <script src="shared/kit.js"></script>
+  <script src="apps/registry.js"></script>
+  <script src="apps/sons/tracks.js"></script>
+  <script src="store/store.js"></script>
+</body>
+</html>

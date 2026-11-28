@@ -1,0 +1,22 @@
+/* The store page, on top of shared/kit.css */
+.store { padding-top: max(28px, env(safe-area-inset-top)); }
+.store-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.logo { width: 60px; height: 60px; flex: none; border-radius: 16px; }
+.store-head h1 { margin: 0; font-size: 30px; }
+.store-head p { margin: 3px 0 0; font-size: 15px; line-height: 1.4; }
+
+.featured { position: relative; display: block; min-height: 196px; margin: 6px 0 8px; padding: 18px 18px 20px; border-radius: 26px; overflow: hidden;
+  text-decoration: none; color: #fff; background: linear-gradient(135deg, var(--from), var(--to)); box-shadow: 0 16px 40px -18px var(--from); }
+.featured::before { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 22px; opacity: 0.35;
+  background: repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / 11px 11px; }
+.featured > span { position: relative; display: block; }
+.featured-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.featured-title { margin: 6px 0; font-size: 30px; font-weight: 900; font-style: italic; line-height: 1.05; letter-spacing: -0.02em; max-width: 78%; }
+.featured-sub { max-width: 70%; font-size: 15px; line-height: 1.4; opacity: 0.92; }
+.featured-kart { position: absolute !important; right: 30px; bottom: 54px; }
+.featured-kart .kart { width: 84px; }
+.featured-go { display: inline-block !important; margin-top: 14px; padding: 9px 18px; border-radius: 99px; background: #fff; color: #1a0c12; font-weight: 850; font-size: 16px; }
+
+.get { flex: none; padding: 6px 14px; border-radius: 99px; background: var(--card-2); color: #8fb4ff; font-size: 14px; font-weight: 800; }
+.get.soon { color: var(--muted); background: none; border: 1px solid var(--line); }
+.game.soon { opacity: 0.55; }
