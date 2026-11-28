@@ -23,7 +23,7 @@ On the road the screen is split: **the road on top, the question below**. The ka
 **waits there until you answer**: no clock, no steering. Tap an answer (its button has the colour of its lane's sign):
 right, and the kart takes that lane and boosts through; wrong, and it bumps the barrier, the rule shows, and you pick
 again. Your race place depends on how many gates you got right on the **first try** (💡 "Show me the rule" is always
-there, and costs a little). Missed gates come back in later laps until they're right twice in a row.
+there, and costs a little). Missed gates come back in later races until they're right twice in a row.
 
 **Sound cards** tie each French sound to an English word Jiv already knows: 🐺 **oo** "like f<u>oo</u>d", 🏰 **oh**
 "like g<u>o</u>", 🦒 **zh** "like mea<u>s</u>ure". Sounds English doesn't have (u, eu, the nose sounds, the French r)
@@ -36,7 +36,7 @@ the yellow letter (or link it)? · 🎯 which syllable gets the push? Keyboard: 
 
 | Track | Theme | Rules |
 |---|---|---|
-| 1 Paris Boulevard | city at dusk | Stress the LAST syllable · OU = oo · U = ü · OI = wa |
+| 1 Paris Boulevard | city at dusk | Push the LAST syllable · OU = oo · U = ü · OI = wa |
 | 2 Château Loop | countryside | O/AU/EAU = oh · EU = uh · È/AI = eh · É/-ER/-EZ = ay · le / les |
 | 3 Nose Mountain | snow | AN/EN · ON · IN/AIN/UN · n + vowel: no nose |
 | 4 Silent Street | night village | last consonant silent · CaReFuL · final e · -er |
@@ -66,8 +66,8 @@ deploy/                 the container's Caddyfile + the block for the edge Caddy
 
 Edit `game/rules.js` (the format is at the top), then `tools/make-audio.sh` (records the new words; Whisper checks
 them, read its DIFF lines: homophones like *ils jouent / il joue* are fine) and `scripts/test.sh`.
-In a *hear* gate, the words must sound different (*vert / verte* was too close and was replaced). A "read" gate's answer must be one of its rule's own
-sound cards (so it was taught first). Each rule is taught on exactly one track (`TRACKS` at the bottom of the file).
+In a *hear* gate, the words must sound different (*vert / verte* was too close and was replaced).
+A "read" gate's answer must be one of its rule's own sound cards, so it was taught first (the tests check this). Each rule is taught on exactly one track (`TRACKS` at the bottom of the file).
 
 ## The voice
 
