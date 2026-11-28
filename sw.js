@@ -1,7 +1,7 @@
 // Offline copy of the whole site, voice included, for the train or a plane.
 // Network first (so a deploy shows up at once), the saved copy when the network is slow or gone.
 // The Dockerfile stamps VERSION on every build, so each deploy installs a fresh copy and drops the old one.
-// tests/static.test.mjs checks that FILES lists every page and script of the site; the mp3s come from audio/index.js.
+// tests/static.test.mjs checks that FILES lists every file of the site; the mp3s come from audio/index.js.
 const VERSION = "__VERSION__";
 const CACHE = `jiv-${VERSION}`;
 const TIMEOUT = 3500;
@@ -10,25 +10,16 @@ self.window = self;
 try { importScripts("/audio/index.js"); } catch (e) {}
 const AUDIO_FILES = Object.values(self.AUDIO || {}).map((f) => `/audio/${f}.mp3`);
 
-const TRACKS = ["ou-u", "oi", "o-eau-eu", "e-accents", "an-on", "in-un", "muettes", "careful", "liaison", "c-g-s", "ch-gn"];
-const PAGES = [...TRACKS, "pit-stop", "road-trip", "guide", "garage"];
 const FILES = [
   "/",
   "/manifest.webmanifest",
-  "/shared/kit.js",
-  "/shared/kit.css",
-  "/shared/race.js",
-  "/shared/icon.svg",
-  "/store/store.js",
-  "/store/store.css",
-  "/apps/registry.js",
+  "/game/kit.js",
+  "/game/rules.js",
+  "/game/road.js",
+  "/game/game.js",
+  "/game/game.css",
+  "/game/icon.svg",
   "/audio/index.js",
-  "/apps/sons/",
-  "/apps/sons/app.js",
-  "/apps/sons/tracks.js",
-  "/apps/sons/data/road-trip.js",
-  ...TRACKS.map((t) => `/apps/sons/decks/${t}.js`),
-  ...PAGES.map((p) => `/apps/sons/${p}/`),
 ];
 
 self.addEventListener("install", (e) => {

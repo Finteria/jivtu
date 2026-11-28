@@ -1,11 +1,9 @@
-# Jiv's Apps at jiv.sajit.ch: the static site baked into a small Caddy image.
+# Grand Prix des Sons at jiv.sajit.ch: the static site baked into a small Caddy image.
 # The edge Caddy (edge container, ~/edge) proxies jiv.sajit.ch to this container on the "web" network.
 FROM caddy:2
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY index.html sw.js manifest.webmanifest /srv/
-COPY shared /srv/shared
-COPY store /srv/store
-COPY apps /srv/apps
+COPY game /srv/game
 COPY audio /srv/audio
 # Cloudflare tells browsers to keep .js/.css for 4 hours, so stamp each build's version on local
 # script and stylesheet links: a deploy then reaches everyone straight away (pages themselves aren't cached).

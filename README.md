@@ -1,71 +1,65 @@
-# Jiv's Apps — jiv.sajit.ch
+# Grand Prix des Sons — jiv.sajit.ch
 
-A little app store of French games for Jiv, who speaks English and loves racing games. The first app,
-**Grand Prix des Sons**, teaches French pronunciation and reading: how to read *ou*, *oi*, *eau*, the nose sounds,
-which letters at the end of a word you don't say, and when they wake up again.
+A kart racing game for Jiv (who speaks English and loves racing games) that teaches every rule for reading French
+out loud: letter teams (ou, oi, eau…), the nose sounds, which letters at the end of a word you don't say, linking,
+the consonants that change, and the golden rule: **stress the last syllable**.
 
-Plain static HTML/CSS/JS: no build step, no dependencies. The French voice is real recordings (Microsoft's neural
-voice Denise, made with edge-tts and checked by Whisper), so it sounds the same on every phone.
+It's built around a **rule sheet**, like the one a French teacher hands out on day one. Each track teaches a few
+rules of the sheet; every gate on the road asks about one of them.
 
-## Grand Prix des Sons
+Plain static HTML/CSS/JS, no build step, no dependencies. The French voice is real recordings (Microsoft's neural
+voice Denise, made with edge-tts and checked by Whisper).
 
-Eleven tracks in four cups. Each track starts with the sounds to learn (tap a word to hear it, 🐢 slowly, 🎤 to
-say it yourself and hear it back), then a **race**: 12 questions against Escargot 🐌, Souris 🐭 and Le Coq 🐓.
-A right answer drives you forward, three in a row is a boost 🔥, a wrong one spins you out. Your place is your trophy.
+## How it plays
 
-| Cup | Track | What it teaches | Questions |
-|---|---|---|---|
-| 🍋 Vowel | `ou-u/` Loup Loop | OU (“oo”) vs U (round-lipped “ee”): tu / tout, rue / roue | 25 |
-| | `oi/` Roi Raceway | OI = “wa”, OIN, OY: moi / mot / mou | 22 |
-| | `o-eau-eu/` Château Circuit | O = AU = EAU (“oh”), EU / ŒU: peau / peu / pou | 24 |
-| | `e-accents/` Café Corner | É, È, plain E; -er / -ez; le / les, je / j'ai | 23 |
-| 👃 Nose | `an-on/` Pont Bridge | AN/EN vs ON: lent / long, blanc / blond | 24 |
-| | `in-un/` Vin Valley | IN, AIN, EIN, UN; when the nose switches off: fin / fine, bon / bonne | 30 |
-| 🤫 Silent | `muettes/` Silent Street | tap the letters you don't hear: peti(t), vin(gt), (h)ôtel, ils parl(ent) | 40 |
-| | `careful/` CaReFuL Curve | last letter heard or silent: c, r, f, l; the -er trap | 29 |
-| | `liaison/` Liaison Lane | les‿amis vs les chats, never after *et* | 26 |
-| 🔠 Letter | `c-g-s/` Garage Gorge | soft / hard c and g, ç, s = z between vowels: poison / poisson | 30 |
-| | `ch-gn/` Montagne Pass | CH, GN, ILL, QU, PH, TH, J, the French R | 25 |
+- **Briefing**: the track's rules from the sheet, with words to tap and hear (🐢 slowly).
+- **The race**: 3 laps, 4 answer gates per lap, against Escargot 🐌, Souris 🐭 and Le Coq 🐓. The banner shows the
+  next gate's question; the sign over each lane (and the button under it) is an answer. Steer into the right lane:
+  turbo. The wrong lane: spin-out, and the race waits while a card explains the rule (and says the word).
+- **Gates**: *hear* (which word does the voice say?), *read* (how do you read the coloured letters? lanes in the
+  sheet's sound keys: oo, ü, wa, an~…), *said* (is this letter said / linked?), *stress* (cho-co-LAT or CHO-co-lat?).
+- **On the road**: 🪙 coins, 🎁 gifts with an item: 🚀 turbo, 🛡️ shield (one free mistake), 🔍 magnifier (crosses
+  out a wrong lane).
+- **Progress**: a podium (top 3) opens the next track. Missed gates come back in later races until they're right
+  twice in a row. The Rule Sheet shows a dot per gate: green right, red to fix. Coins unlock drivers and paint in the
+  Garage. Everything stays on the device (localStorage, keys `jiv-…`).
+- **Controls**: tap a lane button, swipe or tap the left / right of the road, or ← → / 1 2 3 on a keyboard;
+  space uses the item, Esc pauses.
 
-Five kinds of question (see the top of `shared/race.js`): **listen** (hear a word, pick its spelling among words
-that sound different), **sound** (how do you say the coloured letters?), **same** (which word has the same sound?),
-**heard** (is this letter said?) and **tap** (tap every silent letter).
-
-Also in the app: **Road Trip** (20 sentences to read out loud: tap any word, ▶ the sentence, 🎤 record yourself,
-tips per sentence), **Pit Stop** (every missed question until it's right twice in a row), **Sound Guide** (all the
-learn cards on one page) and the **Garage** (coins from races unlock drivers and paint).
-
-Everything stays on the device (localStorage, keys `jiv-…`): no account, no server state.
+| Track | Theme | Rules |
+|---|---|---|
+| 1 Paris Boulevard | city at dusk | Stress the LAST syllable · OU = oo · U = ü · OI = wa |
+| 2 Château Loop | countryside | O/AU/EAU = oh · EU = uh · È/AI = eh · É/-ER/-EZ = ay · le / les |
+| 3 Nose Mountain | snow | AN/EN · ON · IN/AIN/UN · n + vowel: no nose |
+| 4 Silent Street | night village | last consonant silent · CaReFuL · final e · -er |
+| 5 Verb Valley | vineyards | verbs -e/-es/-ent · plural s/x · h · et, est, chez |
+| 6 Liaison Bridge | coast | liaison · never after *et* |
+| 7 Consonant Canyon | canyon | c/ç · g/j · s = z · ch/ph/qu · gn/ill · the French r |
+| 8 Grand Prix de France | stadium | every rule |
 
 ## Structure
 
 ```
-index.html, store/            the store: every app in apps/registry.js
-shared/kit.js, kit.css        saving, progress, coins, trophies, sound effects, the voice, the microphone; the look
-shared/race.js                the engine: questions, the learn screen, the race, the podium, the pit stop
-apps/registry.js              the apps in the store (live or "soon")
-apps/sons/tracks.js           the cups and tracks of Grand Prix des Sons, and its extras
-apps/sons/decks/<id>.js       a track's content: learn cards, rules, questions
-apps/sons/data/road-trip.js   the road trip sentences
-apps/sons/app.js              the app home, guide, garage and road trip pages
-apps/sons/<page>/index.html   one page per track and extra
-audio/*.mp3, audio/index.js   the French voice: one clip per text, and the map from text to file
-tools/                        make-audio.sh (texts.mjs → tts.py → check-audio.py)
-sw.js, manifest.webmanifest   offline copy (voice included) and "Add to Home Screen"
-tests/                        static checks (node) + headless-Chrome play-throughs
-scripts/test.sh, deploy.sh    run every test; test, push and deploy
-deploy/                       the container's Caddyfile + the block for the edge Caddy
+index.html              the one page: the road canvas, the screens on top
+game/rules.js           THE RULE SHEET: sound keys, sections, every rule with its examples and gates; the tracks
+game/road.js            the pseudo-3D road: track building, projection, scenery, gates, karts (drawn on a canvas)
+game/game.js            the game: screens, the race (player, rivals, gates, items), the HUD, input
+game/kit.js             saving, progress, trophies, coins, sound effects, the French voice
+game/game.css           the look
+audio/*.mp3, index.js   the French voice: one clip per text, and the map from text to file
+tools/                  make-audio.sh (texts.mjs → tts.py → check-audio.py)
+sw.js, manifest         offline copy (voice included) and "Add to Home Screen" (full screen, portrait)
+tests/                  static checks (node) + headless-Chrome races on every track
+scripts/                test.sh, deploy.sh
+deploy/                 the container's Caddyfile + the block for the edge Caddy
 ```
 
-## Add questions, a track or an app
+## Add or change rules
 
-- **Questions**: add items to a deck in `apps/sons/decks/`, then `tools/make-audio.sh` (records the new words and
-  lets Whisper check them; read its DIFF lines: homophones like *vu / vue* are fine) and `scripts/test.sh`.
-  In a *listen* question, make sure no two options sound alike (*quand* / *camp* would both be right).
-- **A track**: write `apps/sons/decks/<id>.js` (copy one), copy a track folder to `apps/sons/<id>/` and change the id
-  and title, add it to `TRACKS` in `apps/sons/tracks.js`, to `TRACKS` in `sw.js`, and to the deck scripts of
-  `apps/sons/index.html` and its extras' pages. Then make the audio and test.
-- **An app**: make `apps/<id>/`, add it to `apps/registry.js` with `status: "live"`, and add its files to `sw.js`.
+Edit `game/rules.js` (the format is at the top), then `tools/make-audio.sh` (records the new words; Whisper checks
+them, read its DIFF lines: homophones like *ils jouent / il joue* are fine) and `scripts/test.sh`.
+In a *hear* gate, the words must sound different (*vert / verte* was too close and was replaced). Lane texts stay
+at 12 characters or less. Each rule is taught on exactly one track (`TRACKS` at the bottom of the file).
 
 ## The voice
 
@@ -75,38 +69,17 @@ CHECK=all tools/make-audio.sh    # check every clip again
 FORCE=1 tools/make-audio.sh      # record everything again
 ```
 
-It runs in the `sofia-tts` image (python, ffmpeg, faster-whisper; from `~/sofia-work`), with edge-tts installed into
-`.tools/` on first use. Clips are named after their text, so a reworded question gets a new clip and the old one
-is deleted.
+Runs in the `sofia-tts` image (python, ffmpeg, faster-whisper; from `~/sofia-work`), edge-tts installed into
+`.tools/` on first use. Clips are named after their text; clips nothing uses any more are deleted.
 
-## Run locally
+## Run locally, test, deploy
 
 ```sh
 python3 -m http.server 8000   # http://localhost:8000
+scripts/test.sh               # static checks, then every track raced in headless Chrome (screens in .test-shots/)
+scripts/deploy.sh             # test that exact image, push, swap the jiv-apps container, check the live site
+scripts/deploy.sh <sha>       # roll back
 ```
-
-## Tests
-
-```sh
-scripts/test.sh
-```
-
-1. `node --test "tests/*.test.mjs"`: catalog, pages, links, script syntax, the offline list, a clip for every
-   French text, every question of every deck, how the tap game splits words, and the progress, trophy and coin rules.
-2. Builds the image, starts a throwaway `jiv-apps-test` container and plays everything in headless Chrome on a 320px
-   phone: every track's learn screen and a full race with mistakes (spin, boost, podium, coins, trophy), the pit
-   stop fixing mistakes, the road trip, the guide, the garage, the keyboard and offline use. Every screen is checked
-   for text running off the screen. Screenshots go to `.test-shots/`.
-
-## Deploy
-
-```sh
-scripts/deploy.sh          # deploy the current commit on main
-scripts/deploy.sh <sha>    # roll back to an earlier deployed version
-```
-
-Builds `jiv-apps:<sha>`, tests that exact image, pushes to GitHub (Finteria/jivtu), replaces the `jiv-apps`
-container on the `web` network and checks the live site through the edge Caddy, rolling back on failure.
 
 The edge proxy shared by every site on this machine is the `edge` container (`~/edge/Caddyfile`, see
 `~/edge/README.md`); the `jiv.sajit.ch` block there is copied in `deploy/edge.Caddyfile`. DNS: a proxied `jiv`

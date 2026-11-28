@@ -1,10 +1,11 @@
 {
-  "name": "Jiv's Apps — learn French",
-  "short_name": "Jiv's Apps",
+  "name": "Grand Prix des Sons",
+  "short_name": "Grand Prix",
   "lang": "en",
   "start_url": "/",
-  "display": "standalone",
+  "display": "fullscreen",
+  "orientation": "portrait",
   "background_color": "#0f1222",
   "theme_color": "#0f1222",
-  "icons": [{ "src": "/shared/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [{ "src": "/game/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

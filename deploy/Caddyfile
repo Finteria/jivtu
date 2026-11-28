@@ -1,4 +1,4 @@
-# Inside the jiv-apps container. TLS, the domain and the http→https redirect are the edge Caddy's job.
+# Inside the jiv-apps container (Grand Prix des Sons). TLS, the domain and the http→https redirect are the edge Caddy's job.
 {
 	admin off
 	auto_https off
