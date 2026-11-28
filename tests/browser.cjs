@@ -1,7 +1,6 @@
 // Real-browser checks in headless Chrome (inside the zenika/alpine-chrome:with-puppeteer image) on a phone screen.
-// Walks the whole flow on the first track (learn every rule card, the how-to, a practice lap, a race), then races
-// every other track, and checks the sound chart, the rule sheet, the garage and offline play.
-// env: BASE_URL (e.g. http://jiv-apps-test/), SHOTS (dir for screenshots). Run through scripts/test.sh.
+// Plays race 1 the way Jiv would (start, new-rule cards, a mistake, the results, the garage), then every other race,
+// then offline. env: BASE_URL (e.g. http://jiv-apps-test/), SHOTS (dir for screenshots). Run through scripts/test.sh.
 const puppeteer = require("puppeteer");
 
 const BASE = (process.env.BASE_URL || "http://localhost/").replace(/\/?$/, "/");
@@ -18,7 +17,7 @@ const broken = (s) => /undefined|NaN|\[object|null\b/.test(s);
 const overflowing = (page) =>
   page.evaluate(() => {
     const out = [];
-    for (const el of document.querySelectorAll("#screen *, #card *")) {
+    for (const el of document.querySelectorAll("#panel *, #hud *")) {
       const r = el.getBoundingClientRect();
       if (!r.width || !el.offsetParent || getComputedStyle(el).overflowX !== "visible") continue;
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
@@ -27,36 +26,40 @@ const overflowing = (page) =>
     return out;
   });
 async function shot(page, name) {
-  await wait(300);
+  await wait(350);
   const bad = await overflowing(page);
   check(bad.length === 0, `${name}: no text runs past the screen${bad.length ? " — " + bad.join(", ") : ""}`);
-  const text = await page.evaluate(() => document.body.innerText);
-  check(!broken(text), `${name}: reads right`);
+  check(!broken(await page.evaluate(() => document.body.innerText)), `${name}: reads right`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
-const screenIs = (page) => page.evaluate(() => Game.screen);
 
-// Drive a practice lap or a race to the end: answer each gate right, except the ones in `wrong` (wrong once first)
-async function drive(page, name, wrong = [], speed = 6) {
+// Drive a race to the end: say "got it" to new rules, answer right, except the gates in `wrong` (wrong once first)
+async function drive(page, name, wrong = [], speed = 6, shots = false) {
   await page.evaluate((s) => { Game.debug.timeScale = s; }, speed);
-  const t0 = Date.now(), done = new Set(), types = new Set();
-  let shots = 0;
+  const t0 = Date.now(), types = new Set(), intros = [];
   while (Date.now() - t0 < 120000) {
-    const st = await page.evaluate(() => ({ screen: Game.screen, next: Game.R && Game.R.next, q: Game.Q && { type: Game.Q.q.type, solved: Game.Q.solved, wrong: Game.Q.wrong.size } }));
-    if (st.screen === "results") break;
-    if (st.q && !st.q.solved && !done.has(st.next)) {
+    const st = await page.evaluate(() => ({
+      done: !!document.querySelector('[data-action="again"]'),
+      intro: document.querySelector(".intro h3")?.textContent || null,
+      next: Game.R && Game.R.next, q: Game.Q && { type: Game.Q.q.type, solved: Game.Q.solved, wrong: Game.Q.wrong.size },
+    }));
+    if (st.done) break;
+    if (st.intro) {
+      intros.push(st.intro);
+      if (shots && intros.length === 1) await shot(page, `${name}-new-rule`);
+      await page.click('[data-action="intro-ok"]');
+    } else if (st.q && !st.q.solved) {
       types.add(st.q.type);
       if (wrong.includes(st.next) && st.q.wrong === 0) {
         await page.evaluate(() => Game.answer(false));
-        if (!shots++ && SHOTS) { await wait(400); await shot(page, `${name}-wrong`); }
-      } else { await page.evaluate(() => Game.answer(true)); done.add(st.next); }
+        if (shots) await shot(page, `${name}-wrong`);
+      } else await page.evaluate(() => Game.answer(true));
     }
     await wait(60);
   }
-  const end = await screenIs(page);
-  if (end !== "results") console.log("   state:", JSON.stringify(await page.evaluate(() => ({ screen: Game.screen, next: Game.R && Game.R.next, phase: Game.R && Game.R.phase, dist: Game.R && Game.R.dist, paused: Game.R && Game.R.paused, q: Game.Q && { word: Game.Q.q.word, solved: Game.Q.solved, mode: Game.Q.mode }, card: !!document.querySelector("#card.on") }))));
-  check(end === "results", `${name}: ends on the results`);
-  return { types: [...types], ...(await page.evaluate(() => ({ place: Game.R.place, firsts: Game.R.firsts, n: Game.R.gates.length, coins: Game.R.coins }))) };
+  const done = !!(await page.$('[data-action="again"]'));
+  check(done, `${name}: the race ends on the results`);
+  return { types: [...types], intros, ...(await page.evaluate(() => ({ place: Game.R.place, firsts: Game.R.firsts, n: Game.R.gates.length, coins: Game.R.coins }))) };
 }
 
 (async () => {
@@ -82,134 +85,92 @@ async function drive(page, name, wrong = [], speed = 6) {
 
   try {
     console.log(`Testing ${BASE}`);
+    // it opens on the game: the road and a Start button, nothing else
     await page.goto(BASE, { waitUntil: "networkidle0" });
-    check((await page.title()) === "Grand Prix des Sons", "title: page title");
+    check((await page.title()) === "Grand Prix des Sons", "page title");
     const unversioned = await page.$$eval("script[src], link[rel=stylesheet]", (els) => els.map((e) => e.getAttribute("src") || e.getAttribute("href")).filter((u) => !u.includes("?v=")));
     check(unversioned.length === 0, `scripts and styles are versioned${unversioned.length ? " — " + unversioned.join(", ") : ""}`);
-    await shot(page, "title");
-
-    // how to play, from the menu
-    await page.click('[data-action="howto"]');
-    let steps = 0;
-    while (await page.$("#card.on") && steps < 10) { steps++; await page.click('[data-action="howto-next"]'); }
-    check(steps === 5, `how to play: five short cards (${steps})`);
-
-    // track 1: only Learn is open
-    await page.click('[data-to="hub"]');
-    const open = await page.$$eval(".step", (b) => b.map((x) => !x.classList.contains("locked")));
-    check(open.join() === "true,false,false", "track 1: learn first; practice and race are locked");
-    await shot(page, "hub");
-
-    // learn: every rule card, a quick try (wrong, then right), two tries per rule
-    await page.click('[data-action="learn"]');
-    const nRules = await page.evaluate(() => TRACKS[0].rules.length);
-    for (let i = 0; i < nRules; i++) {
-      const title = await page.$eval(".rcard h3", (e) => e.textContent);
-      check(title === (await page.evaluate((i) => RULES.find((r) => r.id === TRACKS[0].rules[i]).title, i)), `learn: rule ${i + 1} is ${title}`);
-      if (i === 1) {
-        check(!!(await page.$(".scard .hear-btn")), "learn: a sound card with a French word to hear");
-        check(/f<u>oo<\/u>d/.test(await page.$eval(".scard-like", (e) => e.innerHTML)), "learn: the sound card gives the English word (oo as in food)");
-        voice.length = 0;
-        await page.click(".scard .hear-btn");
-        await wait(400);
-        check(voice.length >= 1, "learn: the sound card plays its French word");
-      }
-      await page.evaluate(() => Game.answer(false));
-      check(!!(await page.$(".fb.bad .rcard")), `learn ${i + 1}: a wrong try shows the rule`);
-      if (i === 1) await shot(page, "learn-wrong");
-      await page.evaluate(() => Game.answer(true));
-      check(!!(await page.$(".fb.good")), `learn ${i + 1}: a right try says so`);
-      await page.click('[data-action="learn-next"]');
-      await page.evaluate(() => Game.answer(true));
-      await page.click('[data-action="learn-next"]');
-      check(!!(await page.$(".good-note")), `learn ${i + 1}: two tries, then on to the next rule`);
-      await page.click('[data-action="learn-move"][data-v="1"]');
-    }
-    check((await screenIs(page)) === "hub", "learn: done goes back to the track");
-    check(await page.$eval('.step[data-action="practice"]', (b) => !b.classList.contains("locked")), "learn done: the practice lap opens");
-    noErrors("learn");
-
-    // practice: the how-to the first time, then the split screen; the kart waits at the gate
-    await page.click('[data-action="practice"]');
-    check(!!(await page.$("#card.on .howto")), "practice: how to play shows the first time");
-    for (let i = 0; i < 5; i++) await page.click('[data-action="howto-next"]');
-    check((await screenIs(page)) === "play", "practice: starts after the how-to");
+    const buttons = await page.$$eval("#panel button", (b) => b.map((x) => x.dataset.action));
+    check(buttons.join() === "start,garage", `opens on the race: Start, and the garage (${buttons.join(", ")})`);
+    check(/waits for you/.test(await page.$eval("#panel", (e) => e.innerText)), "a first-timer gets one line on how it works");
     const roadH = await page.$eval("#road", (c) => c.getBoundingClientRect().height);
-    check(roadH > 150 && roadH < 740 * 0.5, `practice: the road takes the top of the screen (${Math.round(roadH)}px)`);
+    check(roadH > 150 && roadH < 740 * 0.5, `the road takes the top of the screen (${Math.round(roadH)}px)`);
+    await shot(page, "start");
+
+    // race 1: the countdown, then the first new rule
+    await page.click('[data-action="start"]');
+    await wait(500);
+    check(/^[123]$/.test(await page.$eval(".hud-count", (e) => e.textContent).catch(() => "")), "race: a countdown first");
+    await page.waitForSelector(".intro", { timeout: 8000 });
+    const first = await page.$eval(".intro h3", (e) => e.textContent);
+    check(!!(await page.$(".intro .scard, .intro .rcard-text")), `new rule: its card shows (${first})`);
+    check((await page.$$eval(".intro .word", (w) => w.length)) >= 2, "new rule: with words to tap");
+    voice.length = 0;
+    await page.click(".intro .word");
+    await wait(400);
+    check(voice.length >= 1, "new rule: tapping a word plays it");
+    await shot(page, "new-rule");
+    await page.click('[data-action="intro-ok"]');
+
+    // the kart waits at the gate until you answer
     await page.waitForFunction(() => Game.R.phase === "wait", { timeout: 15000 });
     const d1 = await page.evaluate(() => Game.R.dist);
     await wait(1500);
-    check((await page.evaluate(() => Game.R.dist)) === d1, "practice: the kart waits at the gate for an answer");
-    check(/waits/.test(await page.$eval("#hud", (e) => e.innerText)), "practice: and says so");
-    await shot(page, "practice-gate");
-    const p = await drive(page, "practice", [1], 4);
-    check(p.n === 6 && p.firsts === 5, `practice: 6 gates, 5 right on the first try (${p.firsts}/${p.n})`);
-    await shot(page, "practice-results");
-    noErrors("practice");
+    check((await page.evaluate(() => Game.R.dist)) === d1, "the kart waits at the gate");
+    check(/waits/.test(await page.$eval("#hud", (e) => e.innerText)), "and says so");
+    await page.click('[data-action="hint"]');
+    check(!!(await page.$(".fb.hint .rcard")), "💡 shows the rule");
+    await shot(page, "gate");
+    await page.evaluate(() => Game.answer(false));
+    check(!!(await page.$(".fb.bad .rcard")), "a wrong answer shows the rule");
+    check(await page.evaluate(() => Game.R.gates[0].wrong.length === 1), "and the kart takes that lane, crossed out");
+    await shot(page, "wrong");
+    await page.evaluate(() => Game.answer(true));
+    check(!!(await page.$(".fb.good")), "the right answer says so");
 
-    // the race
-    await page.click('[data-action="race"]');
-    await wait(500);
-    check(/^[123]$/.test(await page.$eval(".hud-count", (e) => e.textContent).catch(() => "")), "race: a countdown first");
-    await page.waitForFunction(() => Game.R.phase !== "countdown", { timeout: 8000 });
-    await wait(600);
-    await shot(page, "race");
-    const r1 = await drive(page, "paris-race", [], 6);
-    check(r1.n === 8 && r1.firsts === 8 && r1.place === 1, `race: all 8 right first time wins (${r1.firsts}/8, place ${r1.place})`);
-    check((await page.$$eval(".podium li", (l) => l.length)) === 4, "results: a podium");
-    await shot(page, "race-results");
-    check(await page.evaluate(() => Kit.trophy("paris") === 1), "results: the trophy is kept");
-    noErrors("race");
+    const r1 = await drive(page, "paris", [], 6, true);
+    const order = await page.evaluate(() => RULES.map((r) => r.title));
+    const idx = [first, ...r1.intros].map((t) => order.indexOf(t));
+    check(idx.every((x, i) => i === 0 || x > idx[i - 1]), `new rules come in the sheet's order (${[first, ...r1.intros].join(" → ")})`);
+    check(r1.n === 8 && r1.firsts === 7, `race 1: 8 gates, 7 right first time (hinted one doesn't count) (${r1.firsts})`);
+    check((await page.$$eval(".recap li", (l) => l.length)) === 1, "results: the mistake to remember");
+    await shot(page, "results");
+    const coins = await page.evaluate(() => Kit.coins());
+    check(coins === r1.coins && coins > 0, `results: coins kept (${coins})`);
+    noErrors("race 1");
 
-    // every other track: learn (straight through), practice, race with one wrong gate
-    const types = new Set([...p.types, ...r1.types]);
+    // the garage, and back
+    await page.click('[data-action="garage"]');
+    const drivers = await page.$$eval('[data-action="driver"]', (b) => b.map((x) => x.dataset.v));
+    await page.click(`[data-action="driver"][data-v="${drivers[drivers.length - 1]}"]`);
+    check((await page.evaluate(() => Kit.kart().driver)) === drivers[drivers.length - 1], `garage: a driver unlocked by coins is kept (${drivers.length} open)`);
+    await shot(page, "garage");
+    await page.click('[data-action="back"]');
+    check(!!(await page.$('[data-action="again"]')), "garage: back to the results");
+
+    // the next race opens with a podium; a reload starts there
+    const podium = r1.place <= 3;
+    check(podium === !!(await page.$('[data-action="next"]')), `next race button only after a podium (place ${r1.place})`);
+
+    // every other race, one wrong gate each
+    const types = new Set(r1.types), intros = new Set([first, ...r1.intros]);
     const nTracks = await page.evaluate(() => TRACKS.length);
     for (let i = 1; i < nTracks; i++) {
-      const id = await page.evaluate((i) => TRACKS[i].id, i);
-      await page.evaluate((i) => Game.show("hub", i), i);
-      const learnStep = await page.$('[data-action="learn"]');
-      if (learnStep) {
-        await page.click('[data-action="learn"]');
-        const n = await page.evaluate((i) => TRACKS[i].rules.length, i);
-        for (let k = 0; k < n; k++) { if (k === 0 && i === 2 && SHOTS) await shot(page, `${id}-learn`); await page.click('[data-action="learn-move"][data-v="1"]'); }
-      }
-      await page.click('[data-action="practice"]');
-      const pr = await drive(page, `${id}-practice`, [], 8);
-      pr.types.forEach((t) => types.add(t));
-      await page.click('[data-action="race"]');
-      const r = await drive(page, `${id}-race`, [3], 8);
+      await page.evaluate((i) => localStorage.setItem("jiv-track", String(i)), i);
+      await page.goto(BASE, { waitUntil: "networkidle0" });
+      const id = await page.evaluate(() => TRACKS[Game.track].id);
+      check((await page.evaluate(() => Game.track)) === i, `${id}: the game opens on race ${i + 1}`);
+      await page.click('[data-action="start"]');
+      const r = await drive(page, id, [3], 8, i === 2);
       r.types.forEach((t) => types.add(t));
-      check(r.n === 8 && r.firsts === 7, `${id}: 8 gates, 7 right first time (${r.firsts}/8, place ${r.place})`);
+      r.intros.forEach((t) => intros.add(t));
+      check(r.n === 8 && r.firsts === 7, `${id}: 8 gates, 7 right first time (place ${r.place})`);
       const own = await page.evaluate((i) => { const t = TRACKS[i]; return Game.R.gates.filter((g) => !t.rules.length || t.rules.includes(g.q.rule.id)).length; }, i);
-      check(own >= 6, `${id}: most gates ask this track's rules (${own} of 8)`);
-      if (r.place > 3) await page.evaluate((id) => { const t = JSON.parse(localStorage.getItem("jiv-trophies") || "{}"); t[id] = 3; localStorage.setItem("jiv-trophies", JSON.stringify(t)); }, id);
+      check(own >= 6, `${id}: most gates ask this race's rules (${own} of 8)`);
       noErrors(id);
     }
     check(["hear", "read", "said", "stress"].every((t) => types.has(t)), `every kind of gate comes up (${[...types].join(", ")})`);
-
-    // the sound chart, the rule sheet, the garage
-    await page.evaluate(() => Game.show("sounds"));
-    const cards = await page.$$eval(".scard", (c) => c.length);
-    check(cards === (await page.evaluate(() => Object.values(SOUNDS).filter((s) => !s.trap).length)), `sound chart: every French sound (${cards})`);
-    await shot(page, "sounds");
-    await page.evaluate(() => Game.show("sheet"));
-    check((await page.$$eval(".sheet-rule", (r) => r.length)) === (await page.evaluate(() => RULES.length)), "rule sheet: every rule");
-    check((await page.$$eval(".dots i.good", (d) => d.length)) > 40, "rule sheet: shows the gates got right");
-    await shot(page, "sheet");
-    await page.evaluate(() => Game.show("garage"));
-    const drivers = await page.$$eval('[data-action="driver"]', (b) => b.map((x) => x.dataset.v));
-    await page.click(`[data-action="driver"][data-v="${drivers[drivers.length - 1]}"]`);
-    check((await page.evaluate(() => Kit.kart().driver)) === drivers[drivers.length - 1], `garage: a driver unlocked with coins is kept (${drivers.length} open)`);
-    await shot(page, "garage");
-    noErrors("menus");
-
-    // pause and quit
-    await page.evaluate(() => Game.show("hub", 0));
-    await page.click('[data-action="race"]');
-    await page.click('[data-action="pause"]');
-    check(await page.evaluate(() => Game.R.paused), "pause: the race stops");
-    await page.click('[data-action="quit"]');
-    check((await screenIs(page)) === "title", "pause: quit goes back to the menu");
+    check(intros.size >= 20, `new-rule cards met along the way (${intros.size})`);
 
     // offline
     await page.goto(BASE, { waitUntil: "networkidle0" });
@@ -224,7 +185,7 @@ async function drive(page, name, wrong = [], speed = 6) {
     check(cached.filter((x) => x.endsWith(".mp3")).length >= nAudio * 0.95, `offline: the voice is saved (${cached.filter((x) => x.endsWith(".mp3")).length} of ${nAudio})`);
     await page.setOfflineMode(true);
     await page.reload({ waitUntil: "load" });
-    check((await page.title()) === "Grand Prix des Sons" && !!(await page.$(".logo")), "offline: the game opens without a network");
+    check((await page.title()) === "Grand Prix des Sons" && !!(await page.$('[data-action="start"]')), "offline: the game opens without a network");
     await page.setOfflineMode(false);
   } catch (e) {
     check(false, `unexpected: ${e.stack || e}`);

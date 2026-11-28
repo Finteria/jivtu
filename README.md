@@ -12,34 +12,33 @@ voice Denise, made with edge-tts and checked by Whisper).
 
 ## How it plays
 
-Every track has three steps, shown as a checklist on the track's page:
+One screen: **the road on top, the panel below.** It opens on the current race with a Start button (and a small
+🏎️ Garage button). There are no menus.
 
-1. **📖 Learn**: the track's rules, one card at a time. Each card has the **sound card** (below), the rule in plain
-   words, example words to tap and hear (🐢 slowly), and two quick "try it" questions. A wrong try shows the rule.
-2. **🏋️ Practice lap**: 6 gates on the road, no rivals.
-3. **🏁 Race**: 8 gates against Escargot 🐌, Souris 🐭 and Le Coq 🐓. A podium (top 3) opens the next track.
-
-On the road the screen is split: **the road on top, the question below**. The kart drives to each gate and
-**waits there until you answer**: no clock, no steering. Tap an answer (its button has the colour of its lane's sign):
-right, and the kart takes that lane and boosts through; wrong, and it bumps the barrier, the rule shows, and you pick
-again. Your race place depends on how many gates you got right on the **first try** (💡 "Show me the rule" is always
-there, and costs a little). Missed gates come back in later races until they're right twice in a row.
+- The kart drives to each gate and **waits there until you answer**: no clock, no steering. Tap an answer (its
+  button has the colour of its lane's sign). Right: the kart takes that lane and boosts through. Wrong: it bumps,
+  the rule shows, and you pick again. 💡 "Show me the rule" is on every question.
+- **Learning happens in the race**: the first time a rule comes up, its card shows before the question (the sound
+  card, the rule in plain words, words to tap and hear, 🐢 slowly). New rules come in the order of the sheet.
+- 8 gates per race against Escargot 🐌, Souris 🐭 and Le Coq 🐓. Your place depends on how many gates you got right
+  on the **first try**. After the race: the place, what to remember (🔊), and **Next race** (a podium opens it) or
+  **Race again**. Missed gates come back in later races until they're right twice in a row.
+- **Coins** (right answers, podiums) unlock drivers and paint in the **garage**; nothing is spent.
 
 **Sound cards** tie each French sound to an English word Jiv already knows: 🐺 **oo** "like f<u>oo</u>d", 🏰 **oh**
 "like g<u>o</u>", 🦒 **zh** "like mea<u>s</u>ure". Sounds English doesn't have (u, eu, the nose sounds, the French r)
 come with a "how to make it" tip instead. "How does the yellow part sound?" questions answer with these cards, and
-the wrong answers are the English-style mistakes (🐄 ow as in c<u>ow</u>, 🧸 oy as in t<u>oy</u>). The **Sound
-Chart** shows them all; the **Rule Sheet** shows every rule with a dot per gate (green right, red to fix).
+the wrong answers are the English-style mistakes (🐄 ow as in c<u>ow</u>, 🧸 oy as in t<u>oy</u>).
 
 Gates ask four kinds of question: 👂 which word do you hear? · 👀 how does the yellow part sound? · 🤔 do you say
-the yellow letter (or link it)? · 🎯 which syllable gets the push? Keyboard: 1–3 answer, H hint, space replays.
+the yellow letter (or link it)? · 🎯 which syllable gets the push? Keyboard: 1–3 answer, space replays, Enter goes on.
 
 | Track | Theme | Rules |
 |---|---|---|
 | 1 Paris Boulevard | city at dusk | Push the LAST syllable · OU = oo · U = ü · OI = wa |
-| 2 Château Loop | countryside | O/AU/EAU = oh · EU = uh · È/AI = eh · É/-ER/-EZ = ay · le / les |
-| 3 Nose Mountain | snow | AN/EN · ON · IN/AIN/UN · n + vowel: no nose |
-| 4 Silent Street | night village | last consonant silent · CaReFuL · final e · -er |
+| 2 Silent Street | night village | S, T, X, D, P, Z at the end: silent · CaReFuL · final e · -er |
+| 3 Château Loop | countryside | O/AU/EAU = oh · EU = uh · È/AI = eh · É/-ER/-EZ = ay · le / les |
+| 4 Nose Mountain | snow | AN/EN · ON · IN/AIN/UN · n + vowel: no nose |
 | 5 Verb Valley | vineyards | verbs -e/-es/-ent · plural s/x · h · et, est, chez |
 | 6 Liaison Bridge | coast | liaison · never after *et* |
 | 7 Consonant Canyon | canyon | c/ç · g/j · s = z · ch/ph/qu · gn/ill · the French r |
@@ -51,13 +50,13 @@ the yellow letter (or link it)? · 🎯 which syllable gets the push? Keyboard: 
 index.html              the one page: the road canvas, the screens on top
 game/rules.js           THE RULE SHEET: the sound cards, every rule with its examples and gates, the tracks
 game/road.js            the pseudo-3D road: track building, projection, scenery, gates, karts (drawn on a canvas)
-game/game.js            the game: screens (track steps, learn, play, results, sheet, sound chart), the question box, the race
+game/game.js            the game: the start panel, new-rule cards, the question box, the race, results, garage
 game/kit.js             saving, progress, trophies, coins, sound effects, the French voice
 game/game.css           the look
 audio/*.mp3, index.js   the French voice: one clip per text, and the map from text to file
 tools/                  make-audio.sh (texts.mjs → tts.py → check-audio.py)
 sw.js, manifest         offline copy (voice included) and "Add to Home Screen" (full screen, portrait)
-tests/                  static checks (node) + headless Chrome: the whole learn → practice → race flow, every track
+tests/                  static checks (node) + headless Chrome: race 1 played like Jiv would, then every race
 scripts/                test.sh, deploy.sh
 deploy/                 the container's Caddyfile + the block for the edge Caddy
 ```

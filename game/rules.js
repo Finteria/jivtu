@@ -323,19 +323,26 @@ window.RULES = [
 
   // ---------------- word endings ----------------
   {
-    id: "endcons", section: "ends", title: "The last consonant is silent",
-    rule: "Most consonants at the very <b>end</b> of a word are <b>silent</b>: peti(t), gran(d), tro(p), ne(z), pri(x). Sometimes two in a row: vin(gt), tem(ps). A few words say it anyway: bus, sud.",
+    id: "endcons", section: "ends", title: "S, T, X, D, P, Z at the end: silent",
+    rule: "The last consonant of a word is usually <b>silent</b>: you stop on the vowel before it. <b>S</b>: Pari(s), gro(s). <b>T</b>: peti(t), chocola(t). <b>X</b>: deu(x), pri(x). <b>D</b>: gran(d). <b>P</b>: tro(p). <b>Z</b>: ne(z). Sometimes two in a row: vin(gt), tem(ps). A few words say it anyway: bus, sud.",
     sounds: ["silent"],
-    examples: [["petit", "small"], ["grand", "big"], ["trop", "too much"], ["vingt", "twenty"]],
+    examples: [["Paris", "Paris"], ["petit", "small"], ["deux", "two"], ["grand", "big"], ["trop", "too much"], ["nez", "nose"]],
     items: [
+      { t: "said", w: "Pari[s]", yes: false, en: "Paris" },
+      { t: "said", w: "gro[s]", yes: false, en: "big, fat" },
+      { t: "said", w: "souri[s]", yes: false, en: "mouse" },
+      { t: "said", w: "trè[s]", yes: false, en: "very" },
       { t: "said", w: "peti[t]", yes: false, en: "small" },
-      { t: "said", w: "gran[d]", yes: false, en: "big" },
-      { t: "said", w: "tro[p]", yes: false, en: "too much" },
-      { t: "said", w: "ne[z]", yes: false, en: "nose" },
-      { t: "said", w: "lai[t]", yes: false, en: "milk" },
-      { t: "said", w: "pri[x]", yes: false, en: "price" },
       { t: "said", w: "chocola[t]", yes: false, en: "chocolate" },
+      { t: "said", w: "lai[t]", yes: false, en: "milk" },
+      { t: "said", w: "deu[x]", yes: false, en: "two" },
+      { t: "said", w: "pri[x]", yes: false, en: "price" },
+      { t: "said", w: "gran[d]", yes: false, en: "big" },
+      { t: "said", w: "froi[d]", yes: false, en: "cold" },
+      { t: "said", w: "tro[p]", yes: false, en: "too much" },
       { t: "said", w: "beaucou[p]", yes: false, en: "a lot" },
+      { t: "said", w: "ne[z]", yes: false, en: "nose" },
+      { t: "said", w: "ri[z]", yes: false, en: "rice" },
       { t: "said", w: "vin[gt]", yes: false, en: "twenty" },
       { t: "said", w: "le bu[s]", yes: true, en: "the bus" },
       { t: "said", w: "le su[d]", yes: true, en: "the south" },
@@ -591,9 +598,9 @@ window.RULES = [
 // then the race. A podium (top 3) opens the next track.  theme: the look of the road (game/road.js)
 window.TRACKS = [
   { id: "paris", name: "Paris Boulevard", theme: "city", rules: ["stress", "ou", "u", "oi"] },
+  { id: "village", name: "Silent Street", theme: "night", rules: ["endcons", "careful", "finale", "er"] }, // early: endings are everywhere
   { id: "chateau", name: "Château Loop", theme: "country", rules: ["oh", "eu", "eh", "ay", "le"] },
   { id: "alpes", name: "Nose Mountain", theme: "snow", rules: ["an", "on", "in", "nvowel"] },
-  { id: "village", name: "Silent Street", theme: "night", rules: ["endcons", "careful", "finale", "er"] },
   { id: "vignes", name: "Verb Valley", theme: "vineyard", rules: ["verbs", "plural", "h", "little"] },
   { id: "riviera", name: "Liaison Bridge", theme: "coast", rules: ["liaison", "et"] },
   { id: "canyon", name: "Consonant Canyon", theme: "canyon", rules: ["c", "g", "s", "ch", "gn", "r"] },
